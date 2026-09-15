@@ -15,39 +15,156 @@ public static class ComplexityAnalyzer
 
         foreach (var methodNode in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
         {
-            if (methodNode.Body is null && methodNode.ExpressionBody is null)
+            if (!HasBody(methodNode))
             {
                 continue;
             }
 
-            var lineSpan = methodNode.GetLocation().GetLineSpan();
-            members.Add(new ScoreableMember(
-                Name: methodNode.Identifier.Text,
-                Namespace: GetNamespace(methodNode),
-                TypeName: GetContainingTypeName(methodNode),
-                StartLine: lineSpan.StartLinePosition.Line + 1,
-                EndLine: lineSpan.EndLinePosition.Line + 1,
-                ComplexityScore: ComputeComplexity(methodNode)));
+            members.Add(CreateMember(methodNode, methodNode.Identifier.Text));
+        }
+
+        foreach (var constructorNode in root.DescendantNodes().OfType<ConstructorDeclarationSyntax>())
+        {
+            if (!HasBody(constructorNode))
+            {
+                continue;
+            }
+
+            members.Add(CreateMember(constructorNode, constructorNode.Identifier.Text));
+        }
+
+        foreach (var localFunctionNode in root.DescendantNodes().OfType<LocalFunctionStatementSyntax>())
+        {
+            if (!HasBody(localFunctionNode))
+            {
+                continue;
+            }
+
+            members.Add(CreateMember(localFunctionNode, localFunctionNode.Identifier.Text));
+        }
+
+        foreach (var propertyNode in root.DescendantNodes().OfType<PropertyDeclarationSyntax>())
+        {
+            members.AddRange(AnalyzeProperty(propertyNode));
         }
 
         return members;
     }
 
-    private static int ComputeComplexity(SyntaxNode methodNode)
+    private static IEnumerable<ScoreableMember> AnalyzeProperty(PropertyDeclarationSyntax propertyNode)
+    {
+        if (propertyNode.ExpressionBody is not null)
+        {
+            if (ComputeComplexity(propertyNode) > 1)
+            {
+                yield return CreateMember(propertyNode, propertyNode.Identifier.Text);
+            }
+
+            yield break;
+        }
+
+        if (propertyNode.AccessorList is null)
+        {
+            yield break;
+        }
+
+        foreach (var accessor in propertyNode.AccessorList.Accessors)
+        {
+            if (!HasBody(accessor))
+            {
+                continue;
+            }
+
+            if (ComputeComplexity(accessor) > 1)
+            {
+                yield return CreateMember(accessor, propertyNode.Identifier.Text);
+            }
+        }
+    }
+
+    private static bool HasBody(SyntaxNode node) => node switch
+    {
+        MethodDeclarationSyntax method => method.Body is not null || method.ExpressionBody is not null,
+        ConstructorDeclarationSyntax constructor => constructor.Body is not null || constructor.ExpressionBody is not null,
+        LocalFunctionStatementSyntax localFunction => localFunction.Body is not null || localFunction.ExpressionBody is not null,
+        AccessorDeclarationSyntax accessor => accessor.Body is not null || accessor.ExpressionBody is not null,
+        _ => false,
+    };
+
+    private static ScoreableMember CreateMember(SyntaxNode node, string name)
+    {
+        var lineSpan = node.GetLocation().GetLineSpan();
+        return new ScoreableMember(
+            Name: name,
+            Namespace: GetNamespace(node),
+            TypeName: GetContainingTypeName(node),
+            StartLine: lineSpan.StartLinePosition.Line + 1,
+            EndLine: lineSpan.EndLinePosition.Line + 1,
+            ComplexityScore: ComputeComplexity(node));
+    }
+
+    private static int ComputeComplexity(SyntaxNode memberNode)
     {
         var complexity = 1;
-        complexity += methodNode.DescendantNodes().OfType<IfStatementSyntax>().Count();
+
+        foreach (var node in DescendantsWithinScope(memberNode))
+        {
+            if (IsDecisionPoint(node))
+            {
+                complexity++;
+            }
+        }
+
         return complexity;
+    }
+
+    private static bool IsDecisionPoint(SyntaxNode node) => node switch
+    {
+        IfStatementSyntax => true,
+        WhileStatementSyntax => true,
+        DoStatementSyntax => true,
+        ForStatementSyntax => true,
+        ForEachStatementSyntax => true,
+        ForEachVariableStatementSyntax => true,
+        CaseSwitchLabelSyntax => true,
+        CasePatternSwitchLabelSyntax => true,
+        SwitchExpressionArmSyntax => true,
+        WhenClauseSyntax => true,
+        BinaryPatternSyntax => true,
+        CatchClauseSyntax => true,
+        ConditionalExpressionSyntax => true,
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression) => true,
+        _ => false,
+    };
+
+    // Yields descendants of a scoreable member's body, stopping at nested
+    // local functions (ADR-0004/0010): their decision points belong to
+    // their own report entry, not the enclosing member's.
+    private static IEnumerable<SyntaxNode> DescendantsWithinScope(SyntaxNode node)
+    {
+        foreach (var child in node.ChildNodes())
+        {
+            yield return child;
+
+            if (child is LocalFunctionStatementSyntax)
+            {
+                continue;
+            }
+
+            foreach (var descendant in DescendantsWithinScope(child))
+            {
+                yield return descendant;
+            }
+        }
     }
 
     private static string GetNamespace(SyntaxNode node)
     {
         for (var current = node.Parent; current is not null; current = current.Parent)
         {
-            switch (current)
+            if (current is BaseNamespaceDeclarationSyntax namespaceDeclaration)
             {
-                case BaseNamespaceDeclarationSyntax namespaceDeclaration:
-                    return namespaceDeclaration.Name.ToString();
+                return namespaceDeclaration.Name.ToString();
             }
         }
 
