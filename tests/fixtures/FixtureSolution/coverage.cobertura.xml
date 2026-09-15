@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+<coverage line-rate="0.65" branch-rate="0.5" version="1.9" timestamp="1700000000">
+  <packages>
+    <package name="FixtureApp" line-rate="0.65" branch-rate="0.5">
+      <classes>
+        <class name="FixtureApp.Widget" filename="FixtureApp/Widget.cs" line-rate="0.65" branch-rate="0.5">
+          <methods />
+          <lines>
+            <!-- TrivialMethod: fully covered -->
+            <line number="7" hits="5" branch="false" />
+            <!-- SingleIfMethod: partially covered (if-branch taken, else-branch not) -->
+            <line number="12" hits="3" branch="true" condition-coverage="50% (1/2)" />
+            <line number="13" hits="3" branch="false" />
+            <line number="14" hits="3" branch="false" />
+            <line number="17" hits="0" branch="false" />
+            <!-- Overload(int value): intentionally no coverage data at all -> unresolvable/N/A -->
+            <!-- Overload(int value, int multiplier): partially covered -->
+            <line number="27" hits="2" branch="true" condition-coverage="50% (1/2)" />
+            <line number="28" hits="2" branch="false" />
+            <line number="29" hits="2" branch="false" />
+            <line number="32" hits="0" branch="false" />
+            <!-- BranchingProperty getter: partially covered -->
+            <line number="43" hits="4" branch="true" condition-coverage="50% (1/2)" />
+            <line number="44" hits="4" branch="false" />
+            <line number="45" hits="4" branch="false" />
+            <line number="48" hits="0" branch="false" />
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>
