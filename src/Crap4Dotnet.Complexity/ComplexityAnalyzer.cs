@@ -129,8 +129,6 @@ public static class ComplexityAnalyzer
         CaseSwitchLabelSyntax => true,
         CasePatternSwitchLabelSyntax => true,
         SwitchExpressionArmSyntax => true,
-        WhenClauseSyntax => true,
-        BinaryPatternSyntax => true,
         CatchClauseSyntax => true,
         ConditionalExpressionSyntax => true,
         BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.LogicalAndExpression) || binary.IsKind(SyntaxKind.LogicalOrExpression) => true,

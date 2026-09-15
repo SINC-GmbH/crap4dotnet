@@ -40,3 +40,47 @@ repo — including this issue tracker, CLAUDE.md, and the ADRs — had never
 actually been committed despite `git add -A && git commit` reporting
 success. Added a `!*.md` negation to this repo's own `.gitignore` and
 committed all of them for the first time alongside this ticket.
+
+### Post-code-review fixes
+
+Ran `/code-review` (Standards + Spec axes) against the full diff since the
+first commit. Standards axis: no hard violations. Spec axis found two real
+bugs and one scope-creep item, plus two ambiguous-ADR-wording deviations
+that needed a real precedent check rather than a guess — resolved by
+reading `unclebob/crap4clj`'s actual source (`complexity.cljc`, `cli.cljc`)
+directly rather than from memory:
+
+- **Switch-arm scoring (ADR-0008 wording was ambiguous):** `complexity.cljc`
+  counts each `cond`/`case`/`condp` clause as exactly one point, never
+  decomposing further. Changed `IsDecisionPoint` to drop `WhenClauseSyntax`
+  and `BinaryPatternSyntax` as separate cases — a switch-expression arm is
+  worth exactly 1 point regardless of a `when` guard or `or`/`and` pattern
+  inside it, matching the reference tool's clause-counting precedent.
+- **Catch-filter double-count (real bug):** the same `WhenClauseSyntax`
+  case incorrectly also matched `catch (Ex e) when (cond)` exception
+  filters, a construct ADR-0008 never lists. Fixed for free by the above
+  change.
+- **`--use-existing-coverage` fallback (ADR-0012 wording was ambiguous):**
+  `cli.cljc` shows `--lcov` always has a default path and is never required
+  explicitly; instead it errors the *other* direction — a custom coverage
+  path without `--use-existing-coverage`/`--coverage-command` is rejected,
+  since the default cov command would silently overwrite it. Flipped the
+  CLI validation to match: `--use-existing-coverage` alone now falls back
+  to newest-file discovery (`Runner.FindNewestCoberturaFile`); passing
+  `--coverage-path`/`--lcov` without `--use-existing-coverage` or
+  `--coverage-command` is now the rejected combination instead of being
+  silently discarded.
+- **Module-filter scope creep (real, unambiguous):** `Runner.MatchesFilters`
+  matched project name, namespace, **and type name**; ADR-0012/ticket 05
+  only specify "project/namespace-name fragment(s)". Removed the type-name
+  match.
+
+Added regression tests for all four (`CatchFilter_DoesNotAddExtraPoint...`,
+updated switch-arm test, `Run_WithUseExistingCoverage_AndNoExplicitPath_
+FallsBackToNewestDiscoveredCoberturaFile`, `Run_WithUseExistingCoverage_
+AndNoDiscoverableFile_FailsWithClearError`, updated CLI conflicting-flags
+test). Re-verified end to end via `dotnet pack` + `dotnet tool install` +
+manual run against the ticket-01 fixture. Full suite: 50 tests, all green.
+Also added a "Reference tools" section to `README.md` linking the three
+`unclebob/crap4*` repos, since ADR reasoning sometimes needs a precedent
+check rather than a guess, and no literal links existed anywhere before.

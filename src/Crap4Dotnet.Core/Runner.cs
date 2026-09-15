@@ -55,6 +55,19 @@ public static class Runner
                 return 1;
             }
         }
+        else if (coveragePath is null && lcovPath is null)
+        {
+            var searchRoot = solutionPath is not null
+                ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
+                : Directory.GetCurrentDirectory();
+
+            coveragePath = FindNewestCoberturaFile(searchRoot);
+            if (coveragePath is null)
+            {
+                stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot}; pass --coverage-path or --lcov, or omit --use-existing-coverage to run tests");
+                return 1;
+            }
+        }
 
         var coverageData = lcovPath is not null
             ? LcovParser.Parse(File.ReadAllText(lcovPath))
@@ -83,7 +96,7 @@ public static class Runner
 
                 foreach (var member in members)
                 {
-                    if (!MatchesFilters(options.ModuleFilters, projectName, member.Namespace, member.TypeName))
+                    if (!MatchesFilters(options.ModuleFilters, projectName, member.Namespace))
                     {
                         continue;
                     }
@@ -114,7 +127,7 @@ public static class Runner
         return 0;
     }
 
-    private static bool MatchesFilters(IReadOnlyList<string> filters, string projectName, string ns, string typeName)
+    private static bool MatchesFilters(IReadOnlyList<string> filters, string projectName, string ns)
     {
         if (filters.Count == 0)
         {
@@ -123,8 +136,7 @@ public static class Runner
 
         return filters.Any(filter =>
             projectName.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-            ns.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-            typeName.Contains(filter, StringComparison.OrdinalIgnoreCase));
+            ns.Contains(filter, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string? DiscoverSolution(string directory)

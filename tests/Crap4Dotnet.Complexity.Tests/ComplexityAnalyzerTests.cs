@@ -87,7 +87,7 @@ public class ComplexityAnalyzerTests
     }
 
     [Fact]
-    public void SwitchExpression_CountsEachArmAndWhenGuardAndPatternCombinators()
+    public void SwitchExpression_CountsOnePointPerArm_RegardlessOfWhenGuardOrPatternCombinators()
     {
         const string source = """
             namespace Sample;
@@ -110,8 +110,39 @@ public class ComplexityAnalyzerTests
         var members = ComplexityAnalyzer.Analyze(source);
 
         var member = Assert.Single(members);
-        // base 1 + 4 arms + 2 binary patterns (or, and) + 1 when guard
-        Assert.Equal(8, member.ComplexityScore);
+        // base 1 + 4 arms; an arm's own when-guard or or/and pattern does not
+        // add extra points on top of the arm (matches crap4clj's cond/case/
+        // condp clauses, which count one point per clause, never per
+        // sub-condition inside it).
+        Assert.Equal(5, member.ComplexityScore);
+    }
+
+    [Fact]
+    public void CatchFilter_DoesNotAddExtraPointBeyondTheCatchClauseItself()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                public int Method(int value)
+                {
+                    try
+                    {
+                        return value;
+                    }
+                    catch (System.Exception ex) when (value > 0)
+                    {
+                        return -1;
+                    }
+                }
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        var member = Assert.Single(members);
+        Assert.Equal(2, member.ComplexityScore);
     }
 
     [Fact]

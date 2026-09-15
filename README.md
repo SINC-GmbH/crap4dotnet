@@ -84,3 +84,14 @@ dotnet tool run crap4dotnet # run against the current solution
 See `CLAUDE.md` and `docs/design-decisions.md` for architecture and the
 design decisions behind complexity counting, identity/overload handling,
 and coverage parsing.
+
+## Reference tools
+
+Every design decision in `docs/adr/` was cross-checked against Robert C.
+Martin's reference implementations, not from memory. Consult these
+directly whenever an ADR's reasoning is unclear or a new C# construct needs
+a precedent:
+
+- <https://github.com/unclebob/crap4clj>
+- <https://github.com/unclebob/crap4java>
+- <https://github.com/unclebob/crap4go>

@@ -54,12 +54,12 @@ public class CliTests
     }
 
     [Fact]
-    public void UseExistingCoverage_WithoutCoveragePathOrLcov_FailsWithClearError()
+    public void CoveragePath_WithoutUseExistingCoverageOrCoverageCommand_FailsWithClearError()
     {
-        var result = CliInvoker.Run(RepoRoot, "-p", "x.csproj", "--use-existing-coverage");
+        var result = CliInvoker.Run(RepoRoot, "-p", "x.csproj", "--coverage-path", "a.xml");
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("requires --coverage-path or --lcov", result.Stderr);
+        Assert.Contains("require --use-existing-coverage or --coverage-command", result.Stderr);
     }
 
     [Fact]

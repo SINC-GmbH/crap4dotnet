@@ -138,4 +138,59 @@ public class DefaultOrchestrationTests
             File.Delete(options.MetricsOutputPath);
         }
     }
+
+    [Fact]
+    public void Run_WithUseExistingCoverage_AndNoExplicitPath_FallsBackToNewestDiscoveredCoberturaFile()
+    {
+        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
+        var runDir = Path.Combine(testResultsRoot, "manual-run");
+        Directory.CreateDirectory(runDir);
+        File.WriteAllText(Path.Combine(runDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
+
+        var runner = new FakeTestCommandRunner(exitCode: 1); // must never be invoked
+
+        var options = new RunOptions
+        {
+            SolutionPath = SolutionPath,
+            UseExistingCoverage = true,
+            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
+        };
+
+        var stdout = new StringWriter();
+
+        try
+        {
+            var exitCode = Runner.Run(options, stdout, TextWriter.Null, runner);
+
+            Assert.Equal(0, exitCode);
+            Assert.Null(runner.LastCommand);
+            Assert.Contains("TrivialMethod", stdout.ToString());
+        }
+        finally
+        {
+            Directory.Delete(testResultsRoot, recursive: true);
+            File.Delete(options.MetricsOutputPath);
+        }
+    }
+
+    [Fact]
+    public void Run_WithUseExistingCoverage_AndNoDiscoverableFile_FailsWithClearError()
+    {
+        var runner = new FakeTestCommandRunner(exitCode: 1);
+
+        var options = new RunOptions
+        {
+            SolutionPath = SolutionPath,
+            UseExistingCoverage = true,
+            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
+        };
+
+        var stderr = new StringWriter();
+
+        var exitCode = Runner.Run(options, new StringWriter(), stderr, runner);
+
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("error", stderr.ToString());
+        Assert.False(File.Exists(options.MetricsOutputPath));
+    }
 }

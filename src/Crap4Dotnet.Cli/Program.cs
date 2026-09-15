@@ -65,9 +65,9 @@ try
         throw new CliUsageException("--coverage-path and --lcov are mutually exclusive");
     }
 
-    if (useExistingCoverage && coveragePath is null && lcovPath is null)
+    if ((coveragePath is not null || lcovPath is not null) && !useExistingCoverage && coverageCommand is null)
     {
-        throw new CliUsageException("--use-existing-coverage requires --coverage-path or --lcov");
+        throw new CliUsageException("--coverage-path and --lcov require --use-existing-coverage or --coverage-command (otherwise the default `dotnet test` run would overwrite the path you gave)");
     }
 
     var options = new RunOptions
