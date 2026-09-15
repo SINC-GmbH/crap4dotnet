@@ -1,0 +1,42 @@
+# ADR-0012: CLI surface modeled on crap4clj's option set
+
+## Status
+
+Accepted
+
+## Context
+
+crap4clj's CLI (`cli.cljc`) supports `-h/--help`, `-s/--source-root`
+(repeatable), `--lcov`, `--use-existing-coverage`, `--coverage-command`, and
+positional module-name-fragment filters. crap4dotnet needs an equivalent
+surface adapted to solution/project-based analysis (ADR-0006) rather than
+source-root-based analysis, plus the Cobertura/LCOV duality from ADR-0002.
+
+## Decision
+
+```
+crap4dotnet [module-filter ...]
+
+  -h, --help
+  -p, --project <path>          Path to a .csproj. May be repeated.
+  -s, --solution <path>         Path to a .sln. Default: discover one in cwd.
+      --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
+      --coverage-path <path>    Cobertura XML (or --lcov) to read. Default: newest **/TestResults/**/coverage.cobertura.xml.
+      --lcov <path>             Read LCOV instead of Cobertura.
+      --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
+
+module-filter   optional project/namespace-name fragment(s) to restrict analysis
+```
+
+## Consequences
+
+- Directly traceable to crap4clj's own option set, easing understanding for
+  anyone familiar with the reference tool: `--source-root` → `--project`/
+  `--solution`, `--lcov`/`--use-existing-coverage`/`--coverage-command`
+  carried over unchanged in spirit.
+- `--project` and `--solution` both exist and can coexist with positional
+  module filters, per the decision in ADR-0006 to support solution-wide
+  analysis with optional narrowing.
+- Any new coverage format or analysis-scope option added later should extend
+  this surface rather than replace it, to preserve the crap4clj-compatible
+  mental model.

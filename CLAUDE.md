@@ -1,0 +1,61 @@
+# crap4dotnet
+
+.NET port of Robert C. Martin's CRAP (Change Risk Anti-Pattern) tools
+(crap4clj, crap4java, crap4go). Combines cyclomatic complexity with test
+coverage to flag methods that are both complex and under-tested.
+
+Full design record: `docs/design-decisions.md` (Q&A that produced this
+project's decisions, with the reasoning behind each). Read it before
+proposing changes to complexity counting, identity/overload handling, or
+coverage parsing — several choices intentionally match precedent set by the
+reference tools rather than being the "obvious" .NET-idiomatic choice.
+
+## Architecture
+
+Four modules, mirroring the reference tools' `complexity`/`coverage`/`crap`/`core` split:
+
+- `Crap4Dotnet.Complexity` — Roslyn-based (`Microsoft.CodeAnalysis.CSharp`).
+  Walks syntax trees for methods, constructors, local functions, and
+  branching property accessors; counts cyclomatic complexity.
+- `Crap4Dotnet.Coverage` — parses Cobertura XML (primary) or LCOV
+  (`--lcov`) into per-line coverage, aggregated over a member's line range.
+- `Crap4Dotnet.Crap` — CRAP formula (`CC² × (1-cov)³ + CC`), sorting,
+  report formatting (table + JSON).
+- `Crap4Dotnet.Core` — orchestration: runs `dotnet test --collect:"XPlat
+  Code Coverage"`, discovers solution/projects, joins complexity + coverage,
+  writes `.metrics/crap.json`.
+
+Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
+
+## Key decisions to remember (see docs/design-decisions.md for full detail)
+
+- Identity key for report entries: `Namespace + TypeName + MethodName` —
+  **no parameter-signature disambiguation**. Overloads intentionally appear
+  as separate rows with the same label. This matches crap4clj/crap4java/
+  crap4go precedent; do not "improve" this without discussing it first.
+- `??` (null-coalescing) does **not** count as a decision point.
+- Lambda bodies count toward their enclosing member's complexity; local
+  functions get their own report entry.
+- Test projects are excluded by `<PackageReference>` to a test SDK package
+  (`Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`), not
+  by naming convention.
+- `.metrics/crap.json` is a full rebuild every run (not differential) and
+  should be committed in projects that use this tool.
+
+## Commands
+
+```bash
+dotnet test                 # run unit + end-to-end tests
+dotnet pack                 # package the tool
+dotnet tool run crap4dotnet # run against the current solution
+```
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.

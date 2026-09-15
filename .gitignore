@@ -3,3 +3,7 @@ obj/
 .vs/
 *.user
 TestResults/
+
+# Global git ignore excludes *.md; this repo tracks its markdown docs
+# (CLAUDE.md, ADRs, spec, issue tracker, README).
+!*.md

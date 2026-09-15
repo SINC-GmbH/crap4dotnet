@@ -1,0 +1,86 @@
+# crap4dotnet
+
+A .NET port of Robert C. Martin's CRAP (Change Risk Anti-Pattern) tools
+(crap4clj, crap4java, crap4go). Combines cyclomatic complexity with test
+coverage to flag methods that are both complex and under-tested:
+
+```
+CRAP = CC² × (1 - coverage)³ + CC
+```
+
+## Install
+
+```bash
+dotnet tool install --global crap4dotnet
+```
+
+## Usage
+
+```
+crap4dotnet [module-filter ...]
+
+  -h, --help                    Show this help text.
+  -p, --project <path>          Path to a .csproj. May be repeated.
+  -s, --solution <path>         Path to a .sln. Default: discover one in cwd.
+      --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
+      --coverage-path <path>    Cobertura XML to read. Default: newest **/TestResults/**/coverage.cobertura.xml.
+      --lcov <path>             Read LCOV instead of Cobertura.
+      --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
+
+  module-filter   optional project/namespace-name fragment(s) to restrict analysis
+```
+
+By default, running `crap4dotnet` with no arguments discovers the `.sln` in
+the current directory, runs `dotnet test --collect:"XPlat Code Coverage"`,
+analyzes every non-test project, prints a sorted (worst-first) table, and
+writes a `.metrics/crap.json` snapshot.
+
+### Examples
+
+Full solution, running tests fresh:
+
+```bash
+crap4dotnet
+```
+
+Reuse an existing Cobertura report instead of re-running tests:
+
+```bash
+crap4dotnet --use-existing-coverage --coverage-path TestResults/coverage.cobertura.xml
+```
+
+Reuse an LCOV report:
+
+```bash
+crap4dotnet --use-existing-coverage --lcov coverage.lcov
+```
+
+Point at specific projects instead of a solution:
+
+```bash
+crap4dotnet -p src/MyApp/MyApp.csproj -p src/MyLib/MyLib.csproj
+```
+
+Narrow analysis to a module/namespace fragment:
+
+```bash
+crap4dotnet Billing
+```
+
+Use a custom coverage-collection command:
+
+```bash
+crap4dotnet --coverage-command "dotnet test --collect:'XPlat Code Coverage' --filter Category=Unit"
+```
+
+## Development
+
+```bash
+dotnet test                 # run unit + end-to-end tests
+dotnet pack                 # package the tool
+dotnet tool run crap4dotnet # run against the current solution
+```
+
+See `CLAUDE.md` and `docs/design-decisions.md` for architecture and the
+design decisions behind complexity counting, identity/overload handling,
+and coverage parsing.
