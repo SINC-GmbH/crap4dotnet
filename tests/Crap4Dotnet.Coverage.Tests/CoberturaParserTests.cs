@@ -168,4 +168,54 @@ public class CoberturaParserTests
 
         Assert.Equal(1.0, coverage);
     }
+
+    [Fact]
+    public void MultipleReports_MergeAcrossDifferentFilenameShapesForSameFile()
+    {
+        // Reproduces two reports recording the same physical file under
+        // different filename shapes (e.g. one project-relative, one bare) —
+        // a real-world case, not just two representations of one report.
+        // Merging must land in the same dictionary entry so a max-merge
+        // actually combines them, instead of splitting them across two
+        // never-merged entries where query-time suffix matching arbitrarily
+        // picks one and silently discards the other's real hits.
+        const string reportWithProjectRelativePath = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <coverage line-rate="0">
+              <packages>
+                <package name="Sample">
+                  <classes>
+                    <class name="Sample.Widget" filename="Sample/Widget.cs">
+                      <lines>
+                        <line number="5" hits="0" branch="false" />
+                      </lines>
+                    </class>
+                  </classes>
+                </package>
+              </packages>
+            </coverage>
+            """;
+        const string reportWithBarePath = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <coverage line-rate="1">
+              <packages>
+                <package name="Sample">
+                  <classes>
+                    <class name="Sample.Widget" filename="Widget.cs">
+                      <lines>
+                        <line number="5" hits="7" branch="false" />
+                      </lines>
+                    </class>
+                  </classes>
+                </package>
+              </packages>
+            </coverage>
+            """;
+
+        var data = CoberturaParser.Parse([reportWithProjectRelativePath, reportWithBarePath]);
+
+        var coverage = data.GetRangeCoverage("src/Sample/Widget.cs", startLine: 5, endLine: 5);
+
+        Assert.Equal(1.0, coverage);
+    }
 }

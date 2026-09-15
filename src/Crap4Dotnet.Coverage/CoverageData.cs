@@ -40,18 +40,18 @@ public sealed class CoverageData
     // needing to know which one produced it.
     private Dictionary<int, int>? FindLineHits(string fileName)
     {
-        var normalizedQuery = fileName.Replace('\\', '/');
+        var normalizedQuery = CoveragePathMatcher.Normalize(fileName);
 
-        if (_hitsByFile.TryGetValue(normalizedQuery, out var exactMatch))
-        {
-            return exactMatch;
-        }
+        return _hitsByFile.TryGetValue(normalizedQuery, out var exactMatch)
+            ? exactMatch
+            : FindBySuffix(normalizedQuery);
+    }
 
+    private Dictionary<int, int>? FindBySuffix(string normalizedQuery)
+    {
         foreach (var (recordedPath, lineHits) in _hitsByFile)
         {
-            var normalizedRecordedPath = recordedPath.Replace('\\', '/');
-            if (normalizedRecordedPath.EndsWith("/" + normalizedQuery, StringComparison.Ordinal) ||
-                normalizedQuery.EndsWith("/" + normalizedRecordedPath, StringComparison.Ordinal))
+            if (CoveragePathMatcher.MatchesBySuffix(CoveragePathMatcher.Normalize(recordedPath), normalizedQuery))
             {
                 return lineHits;
             }

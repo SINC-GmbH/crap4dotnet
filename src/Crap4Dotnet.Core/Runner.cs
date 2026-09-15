@@ -7,123 +7,196 @@ public static class Runner
 {
     public static int Run(RunOptions options, TextWriter stdout, TextWriter stderr, ITestCommandRunner? testCommandRunner = null)
     {
-        var solutionPath = options.SolutionPath;
-        if (solutionPath is null && options.ProjectPaths.Count == 0)
+        var solutionPath = ResolveSolutionPath(options);
+        var projectPaths = ResolveProjectPaths(options, solutionPath);
+
+        var coverageResolution = ResolveCoverage(options, solutionPath, testCommandRunner, stderr);
+        if (coverageResolution.ExitCode is { } exitCode)
         {
-            solutionPath = DiscoverSolution(Directory.GetCurrentDirectory());
+            return exitCode;
         }
 
-        var projectPaths = options.ProjectPaths
-            .Select(path => Path.GetFullPath(path))
-            .ToList();
+        var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
+        WriteReport(options, entries, stdout);
+
+        return 0;
+    }
+
+    private static string? ResolveSolutionPath(RunOptions options)
+    {
+        if (options.SolutionPath is not null || options.ProjectPaths.Count > 0)
+        {
+            return options.SolutionPath;
+        }
+
+        return DiscoverSolution(Directory.GetCurrentDirectory());
+    }
+
+    private static List<string> ResolveProjectPaths(RunOptions options, string? solutionPath)
+    {
+        var projectPaths = options.ProjectPaths.Select(Path.GetFullPath).ToList();
 
         if (solutionPath is not null)
         {
             projectPaths.AddRange(SolutionParser.GetProjectPaths(solutionPath));
         }
 
-        projectPaths = projectPaths
+        return projectPaths
             .Distinct()
             .Where(path => !TestProjectDetector.IsTestProject(path))
             .ToList();
+    }
 
-        var explicitCoveragePath = options.CoveragePath;
-        var explicitLcovPath = options.LcovPath;
-        IReadOnlyList<string>? discoveredCoveragePaths = null;
+    private static string ResolveCoverageRoot(string? solutionPath) =>
+        solutionPath is not null
+            ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
+            : Directory.GetCurrentDirectory();
 
+    private readonly record struct CoverageResolution(CoverageData? CoverageData, int? ExitCode);
+
+    // A solution with multiple test projects produces one coverage.cobertura.xml
+    // per project; each only records hits for what that project's own tests
+    // executed in-process. Discovered reports are merged (CoberturaParser.Parse
+    // takes the max hit count per file+line across all of them) rather than
+    // picking a single "newest" file, whose blind spots would otherwise
+    // silently win over every other project's real coverage data.
+    private static CoverageResolution ResolveCoverage(
+        RunOptions options, string? solutionPath, ITestCommandRunner? testCommandRunner, TextWriter stderr)
+    {
         if (!options.UseExistingCoverage)
         {
-            var searchRoot = solutionPath is not null
-                ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
-                : Directory.GetCurrentDirectory();
-
-            DeleteStaleCoverageOutput(searchRoot);
-
-            var command = options.CoverageCommand ?? "dotnet test --collect:\"XPlat Code Coverage\"";
-            var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
-
-            if (exitCode != 0)
-            {
-                stderr.WriteLine($"error: coverage command failed with exit code {exitCode}: {command}");
-                return exitCode;
-            }
-
-            explicitLcovPath = null;
-            explicitCoveragePath = null;
-            discoveredCoveragePaths = FindAllCoberturaFiles(searchRoot);
-            if (discoveredCoveragePaths.Count == 0)
-            {
-                stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot} after running tests");
-                return 1;
-            }
+            return RunCoverageCommandAndDiscover(options, solutionPath, testCommandRunner, stderr);
         }
-        else if (explicitCoveragePath is null && explicitLcovPath is null)
+
+        if (options.CoveragePath is not null)
         {
-            var searchRoot = solutionPath is not null
-                ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
-                : Directory.GetCurrentDirectory();
-
-            discoveredCoveragePaths = FindAllCoberturaFiles(searchRoot);
-            if (discoveredCoveragePaths.Count == 0)
-            {
-                stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot}; pass --coverage-path or --lcov, or omit --use-existing-coverage to run tests");
-                return 1;
-            }
+            return new CoverageResolution(CoberturaParser.Parse(File.ReadAllText(options.CoveragePath)), null);
         }
 
-        // A solution with multiple test projects produces one coverage.cobertura.xml
-        // per project; each only records hits for what that project's own tests
-        // executed in-process. Discovered reports are merged (CoberturaParser.Parse
-        // takes the max hit count per file+line across all of them) rather than
-        // picking a single "newest" file, whose blind spots would otherwise
-        // silently win over every other project's real coverage data.
-        var coverageData = explicitLcovPath is not null
-            ? LcovParser.Parse(File.ReadAllText(explicitLcovPath))
-            : explicitCoveragePath is not null
-                ? CoberturaParser.Parse(File.ReadAllText(explicitCoveragePath))
-                : CoberturaParser.Parse(discoveredCoveragePaths!.Select(File.ReadAllText));
+        if (options.LcovPath is not null)
+        {
+            return new CoverageResolution(LcovParser.Parse(File.ReadAllText(options.LcovPath)), null);
+        }
 
+        return DiscoverExistingCoverage(solutionPath, stderr);
+    }
+
+    private static CoverageResolution RunCoverageCommandAndDiscover(
+        RunOptions options, string? solutionPath, ITestCommandRunner? testCommandRunner, TextWriter stderr)
+    {
+        var searchRoot = ResolveCoverageRoot(solutionPath);
+        DeleteStaleCoverageOutput(searchRoot);
+
+        var command = options.CoverageCommand ?? "dotnet test --collect:\"XPlat Code Coverage\"";
+        var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
+
+        if (exitCode != 0)
+        {
+            stderr.WriteLine($"error: coverage command failed with exit code {exitCode}: {command}");
+            return new CoverageResolution(null, exitCode);
+        }
+
+        var coveragePaths = FindAllCoberturaFiles(searchRoot);
+        if (coveragePaths.Count == 0)
+        {
+            stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot} after running tests");
+            return new CoverageResolution(null, 1);
+        }
+
+        return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);
+    }
+
+    private static CoverageResolution DiscoverExistingCoverage(string? solutionPath, TextWriter stderr)
+    {
+        var searchRoot = ResolveCoverageRoot(solutionPath);
+        var coveragePaths = FindAllCoberturaFiles(searchRoot);
+
+        if (coveragePaths.Count == 0)
+        {
+            stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot}; pass --coverage-path or --lcov, or omit --use-existing-coverage to run tests");
+            return new CoverageResolution(null, 1);
+        }
+
+        return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);
+    }
+
+    private static List<CrapEntry> BuildEntries(
+        RunOptions options, string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
+    {
         var entries = new List<CrapEntry>();
 
         foreach (var projectPath in projectPaths)
         {
-            var projectDirectory = Path.GetDirectoryName(projectPath)!;
-            var coverageRootDirectory = solutionPath is not null
-                ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
-                : Path.GetDirectoryName(projectDirectory)!;
-            var projectName = Path.GetFileNameWithoutExtension(projectPath);
-
-            foreach (var file in Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories))
-            {
-                if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") ||
-                    file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
-                {
-                    continue;
-                }
-
-                var relativePath = Path.GetRelativePath(coverageRootDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
-                var members = Complexity.ComplexityAnalyzer.Analyze(File.ReadAllText(file));
-
-                foreach (var member in members)
-                {
-                    if (!MatchesFilters(options.ModuleFilters, projectName, member.Namespace))
-                    {
-                        continue;
-                    }
-
-                    var coverage = coverageData.GetRangeCoverage(relativePath, member.StartLine, member.EndLine);
-                    if (coverage is null)
-                    {
-                        stderr.WriteLine($"warning: no coverage data for {member.Namespace}.{member.TypeName}.{member.Name} ({relativePath}:{member.StartLine}-{member.EndLine})");
-                    }
-
-                    entries.Add(new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, coverage, null));
-                }
-            }
+            entries.AddRange(BuildEntriesForProject(options, solutionPath, projectPath, coverageData, stderr));
         }
 
-        var scored = CrapCalculator.ScoreAndSort(entries);
+        return entries;
+    }
 
+    private static IEnumerable<CrapEntry> BuildEntriesForProject(
+        RunOptions options, string? solutionPath, string projectPath, CoverageData coverageData, TextWriter stderr)
+    {
+        var projectDirectory = Path.GetDirectoryName(projectPath)!;
+        var coverageRootDirectory = solutionPath is not null
+            ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
+            : Path.GetDirectoryName(projectDirectory)!;
+        var projectName = Path.GetFileNameWithoutExtension(projectPath);
+
+        foreach (var file in EnumerateSourceFiles(projectDirectory))
+        {
+            foreach (var entry in BuildEntriesForFile(options, coverageRootDirectory, projectName, file, coverageData, stderr))
+            {
+                yield return entry;
+            }
+        }
+    }
+
+    private static IEnumerable<string> EnumerateSourceFiles(string projectDirectory)
+    {
+        foreach (var file in Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories))
+        {
+            if (!IsBuildOutputPath(file))
+            {
+                yield return file;
+            }
+        }
+    }
+
+    private static bool IsBuildOutputPath(string file) =>
+        file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") ||
+        file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}");
+
+    private static IEnumerable<CrapEntry> BuildEntriesForFile(
+        RunOptions options, string coverageRootDirectory, string projectName, string file, CoverageData coverageData, TextWriter stderr)
+    {
+        var relativePath = Path.GetRelativePath(coverageRootDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
+        var members = Complexity.ComplexityAnalyzer.Analyze(File.ReadAllText(file));
+
+        foreach (var member in members)
+        {
+            if (!MatchesFilters(options.ModuleFilters, projectName, member.Namespace))
+            {
+                continue;
+            }
+
+            yield return BuildEntry(member, relativePath, coverageData, stderr);
+        }
+    }
+
+    private static CrapEntry BuildEntry(Complexity.ScoreableMember member, string relativePath, CoverageData coverageData, TextWriter stderr)
+    {
+        var coverage = coverageData.GetRangeCoverage(relativePath, member.StartLine, member.EndLine);
+        if (coverage is null)
+        {
+            stderr.WriteLine($"warning: no coverage data for {member.Namespace}.{member.TypeName}.{member.Name} ({relativePath}:{member.StartLine}-{member.EndLine})");
+        }
+
+        return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, coverage, null);
+    }
+
+    private static void WriteReport(RunOptions options, List<CrapEntry> entries, TextWriter stdout)
+    {
+        var scored = CrapCalculator.ScoreAndSort(entries);
         stdout.Write(ReportFormatter.FormatTable(scored));
 
         var metricsDirectory = Path.GetDirectoryName(options.MetricsOutputPath);
@@ -133,8 +206,6 @@ public static class Runner
         }
 
         File.WriteAllText(options.MetricsOutputPath, ReportFormatter.FormatJson(scored));
-
-        return 0;
     }
 
     private static bool MatchesFilters(IReadOnlyList<string> filters, string projectName, string ns)
@@ -149,7 +220,7 @@ public static class Runner
             ns.Contains(filter, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string? DiscoverSolution(string directory)
+    internal static string? DiscoverSolution(string directory)
     {
         var solutionFiles = Directory.GetFiles(directory, "*.sln");
         return solutionFiles.Length == 1 ? solutionFiles[0] : null;

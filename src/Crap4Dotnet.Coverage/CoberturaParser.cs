@@ -19,37 +19,79 @@ public static class CoberturaParser
 
         foreach (var xmlContent in xmlContents)
         {
-            var document = XDocument.Parse(xmlContent);
-
-            foreach (var classElement in document.Descendants("class"))
-            {
-                var fileName = classElement.Attribute("filename")?.Value;
-                if (fileName is null)
-                {
-                    continue;
-                }
-
-                if (!hitsByFile.TryGetValue(fileName, out var lineHits))
-                {
-                    lineHits = new Dictionary<int, int>();
-                    hitsByFile[fileName] = lineHits;
-                }
-
-                var linesElement = classElement.Element("lines");
-                if (linesElement is null)
-                {
-                    continue;
-                }
-
-                foreach (var lineElement in linesElement.Elements("line"))
-                {
-                    var number = int.Parse(lineElement.Attribute("number")!.Value);
-                    var hits = int.Parse(lineElement.Attribute("hits")!.Value);
-                    lineHits[number] = lineHits.TryGetValue(number, out var existing) ? Math.Max(existing, hits) : hits;
-                }
-            }
+            MergeDocument(XDocument.Parse(xmlContent), hitsByFile);
         }
 
         return new CoverageData(hitsByFile);
+    }
+
+    private static void MergeDocument(XDocument document, Dictionary<string, Dictionary<int, int>> hitsByFile)
+    {
+        foreach (var classElement in document.Descendants("class"))
+        {
+            MergeClass(classElement, hitsByFile);
+        }
+    }
+
+    private static void MergeClass(XElement classElement, Dictionary<string, Dictionary<int, int>> hitsByFile)
+    {
+        var fileName = classElement.Attribute("filename")?.Value;
+        var linesElement = classElement.Element("lines");
+        if (fileName is null || linesElement is null)
+        {
+            return;
+        }
+
+        var lineHits = GetOrAddLineHits(hitsByFile, fileName);
+
+        foreach (var lineElement in linesElement.Elements("line"))
+        {
+            MergeLine(lineHits, lineElement);
+        }
+    }
+
+    // Different reports can record the same physical file under different
+    // filename shapes (e.g. one project-relative, another bare). Reusing a
+    // suffix-equivalent existing entry — rather than always keying strictly
+    // by the exact recorded string — means MergeLine's per-line max actually
+    // combines both reports' hits instead of silently splitting them across
+    // two never-merged dictionary entries.
+    private static Dictionary<int, int> GetOrAddLineHits(Dictionary<string, Dictionary<int, int>> hitsByFile, string fileName)
+    {
+        var normalized = CoveragePathMatcher.Normalize(fileName);
+
+        if (hitsByFile.TryGetValue(normalized, out var exact))
+        {
+            return exact;
+        }
+
+        return FindSuffixEquivalent(hitsByFile, normalized) ?? AddNewFile(hitsByFile, normalized);
+    }
+
+    private static Dictionary<int, int>? FindSuffixEquivalent(Dictionary<string, Dictionary<int, int>> hitsByFile, string normalized)
+    {
+        foreach (var (recordedPath, lineHits) in hitsByFile)
+        {
+            if (CoveragePathMatcher.MatchesBySuffix(CoveragePathMatcher.Normalize(recordedPath), normalized))
+            {
+                return lineHits;
+            }
+        }
+
+        return null;
+    }
+
+    private static Dictionary<int, int> AddNewFile(Dictionary<string, Dictionary<int, int>> hitsByFile, string fileName)
+    {
+        var lineHits = new Dictionary<int, int>();
+        hitsByFile[fileName] = lineHits;
+        return lineHits;
+    }
+
+    private static void MergeLine(Dictionary<int, int> lineHits, XElement lineElement)
+    {
+        var number = int.Parse(lineElement.Attribute("number")!.Value);
+        var hits = int.Parse(lineElement.Attribute("hits")!.Value);
+        lineHits[number] = lineHits.TryGetValue(number, out var existing) ? Math.Max(existing, hits) : hits;
     }
 }

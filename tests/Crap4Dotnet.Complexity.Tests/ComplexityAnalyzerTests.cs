@@ -300,6 +300,46 @@ public class ComplexityAnalyzerTests
     }
 
     [Fact]
+    public void BranchingExpressionBodiedProperty_IsScored()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                private int _value;
+
+                public int Value => _value > 0 ? _value : 0;
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        var member = Assert.Single(members);
+        Assert.Equal("Value", member.Name);
+        Assert.Equal(2, member.ComplexityScore);
+    }
+
+    [Fact]
+    public void TrivialExpressionBodiedProperty_IsSkipped()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                private int _value;
+
+                public int Value => _value;
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.Empty(members);
+    }
+
+    [Fact]
     public void Overloads_EachProduceIndependentEntry_SharingSameName()
     {
         const string source = """
