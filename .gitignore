@@ -3,6 +3,8 @@ obj/
 .vs/
 *.user
 TestResults/
+nupkg/
+.metrics/
 
 # Global git ignore excludes *.md; this repo tracks its markdown docs
 # (CLAUDE.md, ADRs, spec, issue tracker, README).

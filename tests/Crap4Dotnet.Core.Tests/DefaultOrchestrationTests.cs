@@ -174,6 +174,54 @@ public class DefaultOrchestrationTests
     }
 
     [Fact]
+    public void Run_WithMultipleDiscoveredCoberturaFiles_MergesThemInsteadOfPickingOnlyOne()
+    {
+        // Reproduces a solution with multiple test projects: one report
+        // recorded everything as zero hits (e.g. a test project that drives
+        // the code under test out-of-process, so Coverlet's in-process
+        // instrumentation sees nothing), another recorded the same lines as
+        // genuinely covered. The merged result must reflect the real hits,
+        // not silently prefer whichever file happens to be "newest".
+        var zeroHitsContent = System.Text.RegularExpressions.Regex.Replace(
+            FixtureCoberturaContent, "hits=\"\\d+\"", "hits=\"0\"");
+
+        var zeroDir = Path.Combine(SolutionDirectory, "FixtureApp.Tests", "TestResults", "zero-run");
+        var realDir = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults", "real-run");
+        Directory.CreateDirectory(zeroDir);
+        Directory.CreateDirectory(realDir);
+        // Real report written first, zero-hits report written last (i.e. it
+        // would be picked by a "just take the newest file" strategy) — the
+        // merge must still surface the real coverage regardless of write order.
+        File.WriteAllText(Path.Combine(realDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
+        File.WriteAllText(Path.Combine(zeroDir, "coverage.cobertura.xml"), zeroHitsContent);
+
+        var runner = new FakeTestCommandRunner(exitCode: 1); // must never be invoked
+
+        var options = new RunOptions
+        {
+            SolutionPath = SolutionPath,
+            UseExistingCoverage = true,
+            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
+        };
+
+        var stdout = new StringWriter();
+
+        try
+        {
+            var exitCode = Runner.Run(options, stdout, TextWriter.Null, runner);
+
+            Assert.Equal(0, exitCode);
+            Assert.Contains("100", stdout.ToString()); // TrivialMethod, fully covered in the real report
+        }
+        finally
+        {
+            Directory.Delete(Path.Combine(SolutionDirectory, "FixtureApp.Tests", "TestResults"), recursive: true);
+            Directory.Delete(Path.Combine(SolutionDirectory, "FixtureApp", "TestResults"), recursive: true);
+            File.Delete(options.MetricsOutputPath);
+        }
+    }
+
+    [Fact]
     public void Run_WithUseExistingCoverage_AndNoDiscoverableFile_FailsWithClearError()
     {
         var runner = new FakeTestCommandRunner(exitCode: 1);

@@ -27,8 +27,9 @@ public static class Runner
             .Where(path => !TestProjectDetector.IsTestProject(path))
             .ToList();
 
-        var coveragePath = options.CoveragePath;
-        var lcovPath = options.LcovPath;
+        var explicitCoveragePath = options.CoveragePath;
+        var explicitLcovPath = options.LcovPath;
+        IReadOnlyList<string>? discoveredCoveragePaths = null;
 
         if (!options.UseExistingCoverage)
         {
@@ -47,31 +48,40 @@ public static class Runner
                 return exitCode;
             }
 
-            lcovPath = null;
-            coveragePath = FindNewestCoberturaFile(searchRoot);
-            if (coveragePath is null)
+            explicitLcovPath = null;
+            explicitCoveragePath = null;
+            discoveredCoveragePaths = FindAllCoberturaFiles(searchRoot);
+            if (discoveredCoveragePaths.Count == 0)
             {
                 stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot} after running tests");
                 return 1;
             }
         }
-        else if (coveragePath is null && lcovPath is null)
+        else if (explicitCoveragePath is null && explicitLcovPath is null)
         {
             var searchRoot = solutionPath is not null
                 ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
                 : Directory.GetCurrentDirectory();
 
-            coveragePath = FindNewestCoberturaFile(searchRoot);
-            if (coveragePath is null)
+            discoveredCoveragePaths = FindAllCoberturaFiles(searchRoot);
+            if (discoveredCoveragePaths.Count == 0)
             {
                 stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot}; pass --coverage-path or --lcov, or omit --use-existing-coverage to run tests");
                 return 1;
             }
         }
 
-        var coverageData = lcovPath is not null
-            ? LcovParser.Parse(File.ReadAllText(lcovPath))
-            : CoberturaParser.Parse(File.ReadAllText(coveragePath!));
+        // A solution with multiple test projects produces one coverage.cobertura.xml
+        // per project; each only records hits for what that project's own tests
+        // executed in-process. Discovered reports are merged (CoberturaParser.Parse
+        // takes the max hit count per file+line across all of them) rather than
+        // picking a single "newest" file, whose blind spots would otherwise
+        // silently win over every other project's real coverage data.
+        var coverageData = explicitLcovPath is not null
+            ? LcovParser.Parse(File.ReadAllText(explicitLcovPath))
+            : explicitCoveragePath is not null
+                ? CoberturaParser.Parse(File.ReadAllText(explicitCoveragePath))
+                : CoberturaParser.Parse(discoveredCoveragePaths!.Select(File.ReadAllText));
 
         var entries = new List<CrapEntry>();
 
@@ -153,12 +163,12 @@ public static class Runner
         }
     }
 
-    private static string? FindNewestCoberturaFile(string searchRoot)
+    private static IReadOnlyList<string> FindAllCoberturaFiles(string searchRoot)
     {
         return Directory
             .EnumerateFiles(searchRoot, "coverage.cobertura.xml", SearchOption.AllDirectories)
             .Where(path => path.Split(Path.DirectorySeparatorChar).Contains("TestResults"))
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .ToList();
     }
 }

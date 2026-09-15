@@ -120,4 +120,52 @@ public class CoberturaParserTests
 
         Assert.Equal(1.0, coverage);
     }
+
+    [Fact]
+    public void MultipleReports_MergeByTakingMaxHitsPerLine()
+    {
+        // Reproduces a real solution with multiple test projects: one
+        // report recorded a line as never hit (e.g. a test project that
+        // drives the code under test out-of-process, so Coverlet's
+        // in-process instrumentation sees nothing), another recorded the
+        // same line as genuinely covered by its own in-process tests.
+        const string reportWithZeroHits = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <coverage line-rate="0">
+              <packages>
+                <package name="Sample">
+                  <classes>
+                    <class name="Sample.Widget" filename="Sample/Widget.cs">
+                      <lines>
+                        <line number="5" hits="0" branch="false" />
+                      </lines>
+                    </class>
+                  </classes>
+                </package>
+              </packages>
+            </coverage>
+            """;
+        const string reportWithRealHits = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <coverage line-rate="1">
+              <packages>
+                <package name="Sample">
+                  <classes>
+                    <class name="Sample.Widget" filename="Sample/Widget.cs">
+                      <lines>
+                        <line number="5" hits="12" branch="false" />
+                      </lines>
+                    </class>
+                  </classes>
+                </package>
+              </packages>
+            </coverage>
+            """;
+
+        var data = CoberturaParser.Parse([reportWithZeroHits, reportWithRealHits]);
+
+        var coverage = data.GetRangeCoverage("Sample/Widget.cs", startLine: 5, endLine: 5);
+
+        Assert.Equal(1.0, coverage);
+    }
 }
