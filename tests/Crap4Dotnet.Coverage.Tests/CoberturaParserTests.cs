@@ -1,0 +1,65 @@
+using Crap4Dotnet.Coverage;
+
+namespace Crap4Dotnet.Coverage.Tests;
+
+public class CoberturaParserTests
+{
+    private const string Xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <coverage line-rate="0.5">
+          <packages>
+            <package name="Sample">
+              <classes>
+                <class name="Sample.Widget" filename="Widget.cs">
+                  <lines>
+                    <line number="5" hits="3" branch="false" />
+                    <line number="6" hits="3" branch="false" />
+                    <line number="10" hits="0" branch="false" />
+                  </lines>
+                </class>
+              </classes>
+            </package>
+          </packages>
+        </coverage>
+        """;
+
+    [Fact]
+    public void FullyCoveredRange_ReturnsOneHundredPercent()
+    {
+        var data = CoberturaParser.Parse(Xml);
+
+        var coverage = data.GetRangeCoverage("Widget.cs", startLine: 5, endLine: 6);
+
+        Assert.Equal(1.0, coverage);
+    }
+
+    [Fact]
+    public void UncoveredRange_ReturnsZeroPercent()
+    {
+        var data = CoberturaParser.Parse(Xml);
+
+        var coverage = data.GetRangeCoverage("Widget.cs", startLine: 10, endLine: 10);
+
+        Assert.Equal(0.0, coverage);
+    }
+
+    [Fact]
+    public void RangeWithNoCoverageData_IsUnresolvable()
+    {
+        var data = CoberturaParser.Parse(Xml);
+
+        var coverage = data.GetRangeCoverage("Widget.cs", startLine: 20, endLine: 25);
+
+        Assert.Null(coverage);
+    }
+
+    [Fact]
+    public void UnknownFile_IsUnresolvable()
+    {
+        var data = CoberturaParser.Parse(Xml);
+
+        var coverage = data.GetRangeCoverage("Other.cs", startLine: 5, endLine: 6);
+
+        Assert.Null(coverage);
+    }
+}

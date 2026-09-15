@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Crap4Dotnet.Complexity\Crap4Dotnet.Complexity.csproj" />
+    <ProjectReference Include="..\Crap4Dotnet.Coverage\Crap4Dotnet.Coverage.csproj" />
+    <ProjectReference Include="..\Crap4Dotnet.Crap\Crap4Dotnet.Crap.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
