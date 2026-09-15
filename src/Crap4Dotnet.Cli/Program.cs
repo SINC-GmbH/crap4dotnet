@@ -2,6 +2,7 @@ using Crap4Dotnet.Core;
 
 string? projectPath = null;
 string? coveragePath = null;
+string? lcovPath = null;
 var useExistingCoverage = false;
 
 for (var i = 0; i < args.Length; i++)
@@ -17,6 +18,9 @@ for (var i = 0; i < args.Length; i++)
         case "--coverage-path":
             coveragePath = args[++i];
             break;
+        case "--lcov":
+            lcovPath = args[++i];
+            break;
     }
 }
 
@@ -31,6 +35,7 @@ var options = new RunOptions
     ProjectPath = projectPath,
     UseExistingCoverage = useExistingCoverage,
     CoveragePath = coveragePath,
+    LcovPath = lcovPath,
 };
 
 return Runner.Run(options, Console.Out, Console.Error);

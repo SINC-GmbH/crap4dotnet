@@ -8,5 +8,7 @@ public sealed class RunOptions
 
     public string? CoveragePath { get; init; }
 
+    public string? LcovPath { get; init; }
+
     public string MetricsOutputPath { get; init; } = Path.Combine(".metrics", "crap.json");
 }

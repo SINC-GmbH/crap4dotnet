@@ -10,7 +10,9 @@ public static class Runner
         var projectDirectory = Path.GetDirectoryName(Path.GetFullPath(options.ProjectPath))!;
         var solutionRootDirectory = Path.GetDirectoryName(projectDirectory)!;
 
-        var coverageData = CoberturaParser.Parse(File.ReadAllText(options.CoveragePath!));
+        var coverageData = options.LcovPath is not null
+            ? LcovParser.Parse(File.ReadAllText(options.LcovPath))
+            : CoberturaParser.Parse(File.ReadAllText(options.CoveragePath!));
 
         var entries = new List<CrapEntry>();
 
