@@ -85,6 +85,13 @@ See `CLAUDE.md` and `docs/design-decisions.md` for architecture and the
 design decisions behind complexity counting, identity/overload handling,
 and coverage parsing.
 
+## Claude Code skill
+
+`.claude/skills/crap4dotnet/SKILL.md` — a project-scoped skill (mirroring
+`crap4clj`'s own `SKILL.md`) so Claude Code can run and interpret
+crap4dotnet reports without re-deriving the CLI surface or CRAP-score
+bands from scratch each session.
+
 ## Reference tools
 
 Every design decision in `docs/adr/` was cross-checked against Robert C.
