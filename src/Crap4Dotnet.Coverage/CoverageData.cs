@@ -30,11 +30,14 @@ public sealed class CoverageData
         return (double)coveredCount / linesInRange.Count;
     }
 
-    // Coverage tools record file paths in varying shapes: some (e.g. our
-    // hand-written fixtures) use a path relative to the solution root,
-    // others (e.g. Coverlet's real Cobertura output) record an absolute
-    // path. Matching by path suffix lets a solution-relative query resolve
-    // against either shape without needing to know which one produced it.
+    // Coverage tools record file paths in varying shapes relative to
+    // different roots: our hand-written fixtures use a path relative to the
+    // solution root; Coverlet's real Cobertura output has been observed
+    // using an absolute path in some layouts and a path relative to a
+    // project's parent directory (dropping intermediate folders like `src/`)
+    // in others. Matching by path suffix in either direction lets a
+    // solution-relative query resolve against any of these shapes without
+    // needing to know which one produced it.
     private Dictionary<int, int>? FindLineHits(string fileName)
     {
         var normalizedQuery = fileName.Replace('\\', '/');
@@ -47,7 +50,8 @@ public sealed class CoverageData
         foreach (var (recordedPath, lineHits) in _hitsByFile)
         {
             var normalizedRecordedPath = recordedPath.Replace('\\', '/');
-            if (normalizedRecordedPath.EndsWith("/" + normalizedQuery, StringComparison.Ordinal))
+            if (normalizedRecordedPath.EndsWith("/" + normalizedQuery, StringComparison.Ordinal) ||
+                normalizedQuery.EndsWith("/" + normalizedRecordedPath, StringComparison.Ordinal))
             {
                 return lineHits;
             }

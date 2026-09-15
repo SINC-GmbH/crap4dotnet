@@ -89,4 +89,35 @@ public class CoberturaParserTests
 
         Assert.Equal(1.0, coverage);
     }
+
+    [Fact]
+    public void RecordedPathShorterThanQuery_StillMatchesBySuffix()
+    {
+        // Coverlet has been observed recording a path relative to a
+        // project's parent directory (e.g. "Sample/Widget.cs"), dropping an
+        // intermediate folder (e.g. "src/") that the solution-relative
+        // query includes.
+        const string xmlWithShortPath = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <coverage line-rate="0.5">
+              <packages>
+                <package name="Sample">
+                  <classes>
+                    <class name="Sample.Widget" filename="Sample/Widget.cs">
+                      <lines>
+                        <line number="5" hits="3" branch="false" />
+                      </lines>
+                    </class>
+                  </classes>
+                </package>
+              </packages>
+            </coverage>
+            """;
+
+        var data = CoberturaParser.Parse(xmlWithShortPath);
+
+        var coverage = data.GetRangeCoverage("src/Sample/Widget.cs", startLine: 5, endLine: 5);
+
+        Assert.Equal(1.0, coverage);
+    }
 }
