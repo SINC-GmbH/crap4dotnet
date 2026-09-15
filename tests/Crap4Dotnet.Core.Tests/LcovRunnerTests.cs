@@ -11,7 +11,7 @@ public class LcovRunnerTests
 
         var coberturaOptions = new RunOptions
         {
-            ProjectPath = projectPath,
+            ProjectPaths = [projectPath],
             UseExistingCoverage = true,
             CoveragePath = coberturaPath,
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-cobertura-{Guid.NewGuid():N}.json"),
@@ -19,7 +19,7 @@ public class LcovRunnerTests
 
         var lcovOptions = new RunOptions
         {
-            ProjectPath = projectPath,
+            ProjectPaths = [projectPath],
             UseExistingCoverage = true,
             LcovPath = lcovPath,
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-lcov-{Guid.NewGuid():N}.json"),

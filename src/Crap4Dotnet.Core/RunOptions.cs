@@ -2,7 +2,11 @@ namespace Crap4Dotnet.Core;
 
 public sealed class RunOptions
 {
-    public required string ProjectPath { get; init; }
+    public IReadOnlyList<string> ProjectPaths { get; init; } = [];
+
+    public string? SolutionPath { get; init; }
+
+    public IReadOnlyList<string> ModuleFilters { get; init; } = [];
 
     public required bool UseExistingCoverage { get; init; }
 

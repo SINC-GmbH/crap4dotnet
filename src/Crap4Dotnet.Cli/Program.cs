@@ -1,16 +1,21 @@
 using Crap4Dotnet.Core;
 
-string? projectPath = null;
+var projectPaths = new List<string>();
+string? solutionPath = null;
 string? coveragePath = null;
 string? lcovPath = null;
 var useExistingCoverage = false;
+var moduleFilters = new List<string>();
 
 for (var i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
         case "-p" or "--project":
-            projectPath = args[++i];
+            projectPaths.Add(args[++i]);
+            break;
+        case "-s" or "--solution":
+            solutionPath = args[++i];
             break;
         case "--use-existing-coverage":
             useExistingCoverage = true;
@@ -21,18 +26,17 @@ for (var i = 0; i < args.Length; i++)
         case "--lcov":
             lcovPath = args[++i];
             break;
+        default:
+            moduleFilters.Add(args[i]);
+            break;
     }
-}
-
-if (projectPath is null)
-{
-    Console.Error.WriteLine("error: --project <path> is required");
-    return 1;
 }
 
 var options = new RunOptions
 {
-    ProjectPath = projectPath,
+    ProjectPaths = projectPaths,
+    SolutionPath = solutionPath,
+    ModuleFilters = moduleFilters,
     UseExistingCoverage = useExistingCoverage,
     CoveragePath = coveragePath,
     LcovPath = lcovPath,

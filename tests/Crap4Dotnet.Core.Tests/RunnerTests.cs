@@ -11,7 +11,7 @@ public class RunnerTests
 
         var options = new RunOptions
         {
-            ProjectPath = projectPath,
+            ProjectPaths = [projectPath],
             UseExistingCoverage = true,
             CoveragePath = coveragePath,
             MetricsOutputPath = metricsPath,
