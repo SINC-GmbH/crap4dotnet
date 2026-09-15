@@ -9,18 +9,32 @@ public static class ReportFormatter
 {
     public static string FormatTable(IReadOnlyList<CrapEntry> entries)
     {
+        var header = $"{"Function",-30} {"Namespace",-35} {"CC",4} {"Cov%",7} {"CRAP",8}";
+        var separator = new string('-', header.Length);
+
         var builder = new StringBuilder();
-        builder.AppendLine($"{"Function",-24}{"Namespace",-20}{"CC",6}{"Cov%",8}{"CRAP",10}");
+        builder.AppendLine("CRAP Report");
+        builder.AppendLine("===========");
+        builder.AppendLine(header);
+        builder.AppendLine(separator);
 
         foreach (var entry in entries)
         {
-            var coverage = entry.Coverage is { } cov ? (cov * 100).ToString("0.#", CultureInfo.InvariantCulture) : "N/A";
-            var score = entry.Score is { } crap ? crap.ToString("0.##", CultureInfo.InvariantCulture) : "N/A";
-            builder.AppendLine($"{entry.Name,-24}{entry.Namespace,-20}{entry.Complexity,6}{coverage,8}{score,10}");
+            builder.AppendLine($"{entry.Name,-30} {entry.Namespace,-35} {entry.Complexity,4} {FormatCoverage(entry.Coverage),7} {FormatScore(entry.Score),8}");
         }
 
         return builder.ToString();
     }
+
+    private static string FormatCoverage(double? coverage) =>
+        coverage is { } cov
+            ? (cov * 100).ToString("F1", CultureInfo.InvariantCulture) + "%"
+            : "N/A";
+
+    private static string FormatScore(double? score) =>
+        score is { } crap
+            ? crap.ToString("F1", CultureInfo.InvariantCulture)
+            : "N/A";
 
     public static string FormatJson(IReadOnlyList<CrapEntry> entries)
     {
