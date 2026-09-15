@@ -5,7 +5,7 @@ namespace Crap4Dotnet.Core;
 
 public static class Runner
 {
-    public static int Run(RunOptions options, TextWriter stdout, TextWriter stderr)
+    public static int Run(RunOptions options, TextWriter stdout, TextWriter stderr, ITestCommandRunner? testCommandRunner = null)
     {
         var solutionPath = options.SolutionPath;
         if (solutionPath is null && options.ProjectPaths.Count == 0)
@@ -27,9 +27,38 @@ public static class Runner
             .Where(path => !TestProjectDetector.IsTestProject(path))
             .ToList();
 
-        var coverageData = options.LcovPath is not null
-            ? LcovParser.Parse(File.ReadAllText(options.LcovPath))
-            : CoberturaParser.Parse(File.ReadAllText(options.CoveragePath!));
+        var coveragePath = options.CoveragePath;
+        var lcovPath = options.LcovPath;
+
+        if (!options.UseExistingCoverage)
+        {
+            var searchRoot = solutionPath is not null
+                ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
+                : Directory.GetCurrentDirectory();
+
+            DeleteStaleCoverageOutput(searchRoot);
+
+            var command = options.CoverageCommand ?? "dotnet test --collect:\"XPlat Code Coverage\"";
+            var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
+
+            if (exitCode != 0)
+            {
+                stderr.WriteLine($"error: coverage command failed with exit code {exitCode}: {command}");
+                return exitCode;
+            }
+
+            lcovPath = null;
+            coveragePath = FindNewestCoberturaFile(searchRoot);
+            if (coveragePath is null)
+            {
+                stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot} after running tests");
+                return 1;
+            }
+        }
+
+        var coverageData = lcovPath is not null
+            ? LcovParser.Parse(File.ReadAllText(lcovPath))
+            : CoberturaParser.Parse(File.ReadAllText(coveragePath!));
 
         var entries = new List<CrapEntry>();
 
@@ -102,5 +131,22 @@ public static class Runner
     {
         var solutionFiles = Directory.GetFiles(directory, "*.sln");
         return solutionFiles.Length == 1 ? solutionFiles[0] : null;
+    }
+
+    private static void DeleteStaleCoverageOutput(string searchRoot)
+    {
+        foreach (var testResultsDirectory in Directory.EnumerateDirectories(searchRoot, "TestResults", SearchOption.AllDirectories))
+        {
+            Directory.Delete(testResultsDirectory, recursive: true);
+        }
+    }
+
+    private static string? FindNewestCoberturaFile(string searchRoot)
+    {
+        return Directory
+            .EnumerateFiles(searchRoot, "coverage.cobertura.xml", SearchOption.AllDirectories)
+            .Where(path => path.Split(Path.DirectorySeparatorChar).Contains("TestResults"))
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
     }
 }

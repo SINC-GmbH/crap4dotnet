@@ -11,7 +11,8 @@ public sealed class CoverageData
 
     public double? GetRangeCoverage(string fileName, int startLine, int endLine)
     {
-        if (!_hitsByFile.TryGetValue(fileName, out var lineHits))
+        var lineHits = FindLineHits(fileName);
+        if (lineHits is null)
         {
             return null;
         }
@@ -27,5 +28,31 @@ public sealed class CoverageData
 
         var coveredCount = linesInRange.Count(entry => entry.Value > 0);
         return (double)coveredCount / linesInRange.Count;
+    }
+
+    // Coverage tools record file paths in varying shapes: some (e.g. our
+    // hand-written fixtures) use a path relative to the solution root,
+    // others (e.g. Coverlet's real Cobertura output) record an absolute
+    // path. Matching by path suffix lets a solution-relative query resolve
+    // against either shape without needing to know which one produced it.
+    private Dictionary<int, int>? FindLineHits(string fileName)
+    {
+        var normalizedQuery = fileName.Replace('\\', '/');
+
+        if (_hitsByFile.TryGetValue(normalizedQuery, out var exactMatch))
+        {
+            return exactMatch;
+        }
+
+        foreach (var (recordedPath, lineHits) in _hitsByFile)
+        {
+            var normalizedRecordedPath = recordedPath.Replace('\\', '/');
+            if (normalizedRecordedPath.EndsWith("/" + normalizedQuery, StringComparison.Ordinal))
+            {
+                return lineHits;
+            }
+        }
+
+        return null;
     }
 }

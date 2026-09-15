@@ -62,4 +62,31 @@ public class CoberturaParserTests
 
         Assert.Null(coverage);
     }
+
+    [Fact]
+    public void AbsoluteRecordedPath_MatchesSolutionRelativeQuery()
+    {
+        const string xmlWithAbsolutePath = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <coverage line-rate="0.5">
+              <packages>
+                <package name="Sample">
+                  <classes>
+                    <class name="Sample.Widget" filename="home/user/repo/Sample/Widget.cs">
+                      <lines>
+                        <line number="5" hits="3" branch="false" />
+                      </lines>
+                    </class>
+                  </classes>
+                </package>
+              </packages>
+            </coverage>
+            """;
+
+        var data = CoberturaParser.Parse(xmlWithAbsolutePath);
+
+        var coverage = data.GetRangeCoverage("Sample/Widget.cs", startLine: 5, endLine: 5);
+
+        Assert.Equal(1.0, coverage);
+    }
 }

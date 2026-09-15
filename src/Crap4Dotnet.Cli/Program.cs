@@ -4,6 +4,7 @@ var projectPaths = new List<string>();
 string? solutionPath = null;
 string? coveragePath = null;
 string? lcovPath = null;
+string? coverageCommand = null;
 var useExistingCoverage = false;
 var moduleFilters = new List<string>();
 
@@ -26,6 +27,9 @@ for (var i = 0; i < args.Length; i++)
         case "--lcov":
             lcovPath = args[++i];
             break;
+        case "--coverage-command":
+            coverageCommand = args[++i];
+            break;
         default:
             moduleFilters.Add(args[i]);
             break;
@@ -40,6 +44,7 @@ var options = new RunOptions
     UseExistingCoverage = useExistingCoverage,
     CoveragePath = coveragePath,
     LcovPath = lcovPath,
+    CoverageCommand = coverageCommand,
 };
 
 return Runner.Run(options, Console.Out, Console.Error);
