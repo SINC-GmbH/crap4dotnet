@@ -90,17 +90,25 @@ public static class Runner
         var command = options.CoverageCommand ?? "dotnet test --collect:\"XPlat Code Coverage\"";
         var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
 
-        if (exitCode != 0)
-        {
-            stderr.WriteLine($"error: coverage command failed with exit code {exitCode}: {command}");
-            return new CoverageResolution(null, exitCode);
-        }
-
+        // A non-zero exit code alone doesn't mean coverage collection failed:
+        // `dotnet test` also exits non-zero when any test fails, even though it
+        // still writes a coverage.cobertura.xml for the tests that did run.
         var coveragePaths = FindAllCoberturaFiles(searchRoot);
         if (coveragePaths.Count == 0)
         {
+            if (exitCode != 0)
+            {
+                stderr.WriteLine($"error: coverage command failed with exit code {exitCode}: {command}");
+                return new CoverageResolution(null, exitCode);
+            }
+
             stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot} after running tests");
             return new CoverageResolution(null, 1);
+        }
+
+        if (exitCode != 0)
+        {
+            stderr.WriteLine($"warning: coverage command exited with code {exitCode} (some tests may have failed); using the coverage report it produced anyway: {command}");
         }
 
         return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);

@@ -114,6 +114,50 @@ public class DefaultOrchestrationTests
     }
 
     [Fact]
+    public void Run_NonZeroExitCode_WithCoverageReportProduced_StillUsesIt()
+    {
+        // dotnet test exits non-zero when any test fails, even though it still
+        // writes a coverage.cobertura.xml for the tests that did run. A failing
+        // test elsewhere in the suite shouldn't prevent reporting on coverage.
+        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
+        var runner = new FakeTestCommandRunner(exitCode: 1, onRun: _ =>
+        {
+            var runDir = Path.Combine(testResultsRoot, "run1");
+            Directory.CreateDirectory(runDir);
+            File.WriteAllText(Path.Combine(runDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
+        });
+
+        var options = new RunOptions
+        {
+            SolutionPath = SolutionPath,
+            UseExistingCoverage = false,
+            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
+        };
+
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+
+        try
+        {
+            var exitCode = Runner.Run(options, stdout, stderr, runner);
+
+            Assert.Equal(0, exitCode);
+            Assert.Contains("warning", stderr.ToString());
+            Assert.Contains("TrivialMethod", stdout.ToString());
+            Assert.True(File.Exists(options.MetricsOutputPath));
+        }
+        finally
+        {
+            if (Directory.Exists(testResultsRoot))
+            {
+                Directory.Delete(testResultsRoot, recursive: true);
+            }
+
+            File.Delete(options.MetricsOutputPath);
+        }
+    }
+
+    [Fact]
     public void Run_WithUseExistingCoverage_NeverInvokesCommandRunner()
     {
         var runner = new FakeTestCommandRunner(exitCode: 1);
