@@ -253,4 +253,41 @@ public class CognitiveComplexityWalkerTests
     {
         Assert.Equal(expected, Score(body));
     }
+
+    private static int ScoreFact(string body)
+    {
+        var source = $$"""
+            public class Widget
+            {
+                private Widget _other;
+
+                public int Fact(int n)
+                {
+                    {{body}}
+                }
+
+                public int Fact(int n, int acc) => acc;
+
+                public int Other(int n) => Fact(n - 1);   // indirect recursion via Other is not detected
+            }
+            """;
+
+        var method = CSharpSyntaxTree.ParseText(source).GetCompilationUnitRoot()
+            .DescendantNodes().OfType<MethodDeclarationSyntax>().First();
+
+        return CognitiveComplexityWalker.Compute(method, "Fact", startingNesting: 0);
+    }
+
+    [Theory]
+    [InlineData("return Fact(n - 1);", 1)]
+    [InlineData("return Fact(n - 1) + Fact(n - 2) + Fact(n - 3);", 1)]
+    [InlineData("return this.Fact(n - 1);", 1)]
+    [InlineData("return Fact(n - 1, n);", 0)]
+    [InlineData("return _other.Fact(n - 1);", 0)]
+    [InlineData("System.Func<int> f = () => Fact(n - 1); return f();", 1)]
+    [InlineData("return Other(n);", 0)]
+    public void Recursion_AddsOnceForADirectSelfCallWithTheSameArgumentCount(string body, int expected)
+    {
+        Assert.Equal(expected, ScoreFact(body));
+    }
 }

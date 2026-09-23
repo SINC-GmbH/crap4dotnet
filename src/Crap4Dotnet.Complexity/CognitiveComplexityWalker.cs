@@ -10,17 +10,23 @@ namespace Crap4Dotnet.Complexity;
 internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
 {
     private readonly HashSet<SyntaxNode> _continuedOperatorRuns = [];
+    private readonly string _name;
+    private readonly int? _parameterCount;
     private int _nesting;
     private int _score;
+    private bool _isRecursive;
 
-    private CognitiveComplexityWalker(int startingNesting)
+    private CognitiveComplexityWalker(string name, int? parameterCount, int startingNesting)
     {
+        _name = name;
+        _parameterCount = parameterCount;
         _nesting = startingNesting;
     }
 
     public static int Compute(SyntaxNode member, string name, int startingNesting)
     {
-        var walker = new CognitiveComplexityWalker(startingNesting);
+        var parameterCount = member.ChildNodes().OfType<ParameterListSyntax>().FirstOrDefault()?.Parameters.Count;
+        var walker = new CognitiveComplexityWalker(name, parameterCount, startingNesting);
 
         // Visit the children, not the member itself, so a local function
         // being scored as its own row is not skipped by the scope boundary.
@@ -29,7 +35,8 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
             walker.Visit(child);
         }
 
-        return walker._score;
+        // Recursion adds 1 once per member, no matter how many self-calls.
+        return walker._score + (walker._isRecursive ? 1 : 0);
     }
 
     // A local function's own row starts at the nesting level where it is
@@ -77,6 +84,7 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
         }
 
         _score += IncrementFor(node) + IncrementForOperatorRun(node);
+        _isRecursive |= IsSelfCall(node);
 
         if (!RaisesNesting(node))
         {
@@ -129,6 +137,23 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
 
         return operands[0].IsKind(node.Kind()) ? 0 : 1;
     }
+
+    // Syntax-only recursion detection: a plain `Name(...)` or
+    // `this.Name(...)` call with the member's name and the same number of
+    // arguments as the member has parameters. Members without a parameter
+    // list (property accessors) never match. A constructor's `: this(...)`
+    // initializer is not an invocation, so it is not recursion.
+    private bool IsSelfCall(SyntaxNode node) =>
+        node is InvocationExpressionSyntax invocation &&
+        invocation.ArgumentList.Arguments.Count == _parameterCount &&
+        CalledName(invocation.Expression) == _name;
+
+    private static string? CalledName(ExpressionSyntax expression) => expression switch
+    {
+        IdentifierNameSyntax identifier => identifier.Identifier.Text,
+        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: IdentifierNameSyntax name } => name.Identifier.Text,
+        _ => null,
+    };
 
     private static SyntaxNode StripParentheses(SyntaxNode node)
     {

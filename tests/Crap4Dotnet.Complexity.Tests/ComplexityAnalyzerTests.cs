@@ -529,4 +529,53 @@ public class ComplexityAnalyzerTests
         Assert.Equal(2, members.Single(m => m.Name == "Outer").CognitiveComplexityScore);
         Assert.Equal(4, members.Single(m => m.Name == "Inner").CognitiveComplexityScore);
     }
+
+    [Fact]
+    public void LocalFunctionCallingItself_GetsRecursionIncrementInItsOwnRow()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                public int Method(int value)
+                {
+                    return Countdown(value);
+
+                    int Countdown(int n) => n == 0 ? 0 : Countdown(n - 1);   // ternary +2, recursion +1
+                }
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.Equal(0, members.Single(m => m.Name == "Method").CognitiveComplexityScore);
+        Assert.Equal(3, members.Single(m => m.Name == "Countdown").CognitiveComplexityScore);
+    }
+
+    [Fact]
+    public void ConstructorThisInitializer_IsNotRecursion()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                private readonly int _value;
+
+                public Widget(int value)
+                {
+                    _value = value;
+                }
+
+                public Widget() : this(0)
+                {
+                }
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.All(members, m => Assert.Equal(0, m.CognitiveComplexityScore));
+    }
 }
