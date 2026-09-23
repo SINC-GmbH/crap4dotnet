@@ -24,6 +24,7 @@ crap4dotnet [module-filter ...]
       --coverage-path <path>    Cobertura XML (or --lcov) to read. Default: newest **/TestResults/**/coverage.cobertura.xml.
       --lcov <path>             Read LCOV instead of Cobertura.
       --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
+      --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
 
 module-filter   optional project/namespace-name fragment(s) to restrict analysis
 ```
@@ -40,3 +41,5 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
 - Any new coverage format or analysis-scope option added later should extend
   this surface rather than replace it, to preserve the crap4clj-compatible
   mental model.
+- `--cognitive-threshold` was added later by ADR-0014. It has no counterpart
+  in crap4clj; it is an intended departure (an opt-in quality gate).

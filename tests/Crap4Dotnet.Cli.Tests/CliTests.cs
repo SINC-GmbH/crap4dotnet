@@ -17,6 +17,7 @@ public class CliTests
         Assert.Contains("--coverage-path", result.Stdout);
         Assert.Contains("--lcov", result.Stdout);
         Assert.Contains("--coverage-command", result.Stdout);
+        Assert.Contains("--cognitive-threshold [n]", result.Stdout);
         Assert.Contains("module-filter", result.Stdout);
     }
 

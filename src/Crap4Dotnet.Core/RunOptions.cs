@@ -16,5 +16,8 @@ public sealed class RunOptions
 
     public string? CoverageCommand { get; init; }
 
+    // Null turns the cognitive complexity gate off (ADR-0014).
+    public int? CognitiveThreshold { get; init; }
+
     public string MetricsOutputPath { get; init; } = Path.Combine(".metrics", "crap.json");
 }

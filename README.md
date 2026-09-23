@@ -73,6 +73,41 @@ Use a custom coverage-collection command:
 crap4dotnet --coverage-command "dotnet test --collect:'XPlat Code Coverage' --filter Category=Unit"
 ```
 
+Fail the build when a member is too hard to read (cognitive complexity
+above 15, or above a limit you give):
+
+```bash
+crap4dotnet --cognitive-threshold
+crap4dotnet --cognitive-threshold 10
+```
+
+## Cognitive complexity gate
+
+`--cognitive-threshold [n]` turns crap4dotnet into a quality gate
+(ADR-0014). This is an intended departure from the reference tools, which
+only report.
+
+- Without the flag, nothing changes: the exit code is 0 when a report is
+  produced.
+- With the flag, every reported member (methods, constructors, local
+  functions, branching property accessors) is checked after module filters
+  are applied. A member fails when its cognitive complexity is **greater
+  than** `n`; a score equal to `n` passes, as in SonarQube's rule S3776.
+- `n` defaults to 15. If the argument after the flag is not an integer and
+  does not start with `-`, crap4dotnet stops with a usage error; it never
+  takes it as a module filter. `n` must not be negative.
+- On failure the table is still printed and `.metrics/crap.json` is still
+  written. Then each failing member is listed on stderr with its score and
+  location.
+
+Exit codes:
+
+| Code | Meaning |
+|------|---------|
+| 0    | Report produced; gate passed or not enabled. |
+| 1    | Error (bad arguments, missing coverage, failed coverage command). |
+| 2    | Report produced, but at least one member is above the cognitive threshold. |
+
 ## Development
 
 ```bash

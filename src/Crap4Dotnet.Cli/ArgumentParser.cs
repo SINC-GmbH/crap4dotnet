@@ -1,3 +1,4 @@
+using System.Globalization;
 using Crap4Dotnet.Core;
 
 namespace Crap4Dotnet.Cli;
@@ -14,6 +15,7 @@ public static class ArgumentParser
               --coverage-path <path>    Cobertura XML to read. Default: newest **/TestResults/**/coverage.cobertura.xml.
               --lcov <path>             Read LCOV instead of Cobertura.
               --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
+              --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
 
           module-filter   optional project/namespace-name fragment(s) to restrict analysis
         """;
@@ -28,7 +30,10 @@ public static class ArgumentParser
         ["--coverage-path"] = (o, c) => o.CoveragePath = c.TakeNext("--coverage-path"),
         ["--lcov"] = (o, c) => o.LcovPath = c.TakeNext("--lcov"),
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
+        ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeCognitiveThreshold(c),
     };
+
+    private const int DefaultCognitiveThreshold = 15;
 
     public static ParseResult Parse(string[] args)
     {
@@ -82,6 +87,30 @@ public static class ArgumentParser
         options.ModuleFilters.Add(arg);
     }
 
+    // The only flag with an optional value (ADR-0014): an integer after it is
+    // the threshold; nothing, or another option, means the default. Anything
+    // else is an error, never a module filter.
+    private static int TakeCognitiveThreshold(ArgCursor cursor)
+    {
+        if (int.TryParse(cursor.PeekNext(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var threshold))
+        {
+            cursor.Index++;
+            return RequireNonNegative(threshold);
+        }
+
+        return DefaultUnlessValueGiven(cursor.PeekNext());
+    }
+
+    private static int RequireNonNegative(int threshold) =>
+        threshold >= 0
+            ? threshold
+            : throw new CliUsageException("--cognitive-threshold must be a non-negative integer");
+
+    private static int DefaultUnlessValueGiven(string? next) =>
+        next is null || next.StartsWith('-')
+            ? DefaultCognitiveThreshold
+            : throw new CliUsageException("--cognitive-threshold expects an integer");
+
     private static void ValidateCoverageFlags(MutableOptions options)
     {
         if (BothCoverageSourcesGiven(options))
@@ -113,6 +142,7 @@ public static class ArgumentParser
         CoveragePath = options.CoveragePath,
         LcovPath = options.LcovPath,
         CoverageCommand = options.CoverageCommand,
+        CognitiveThreshold = options.CognitiveThreshold,
     };
 
     private sealed class MutableOptions
@@ -123,6 +153,7 @@ public static class ArgumentParser
         public string? LcovPath { get; set; }
         public string? CoverageCommand { get; set; }
         public bool UseExistingCoverage { get; set; }
+        public int? CognitiveThreshold { get; set; }
         public List<string> ModuleFilters { get; } = [];
     }
 
@@ -133,6 +164,8 @@ public static class ArgumentParser
         public string Current => args[Index];
 
         private bool HasNext => Index + 1 < args.Length;
+
+        public string? PeekNext() => HasNext ? args[Index + 1] : null;
 
         public string TakeNext(string optionName)
         {

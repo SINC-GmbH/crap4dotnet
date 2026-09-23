@@ -17,9 +17,35 @@ public static class Runner
         }
 
         var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
-        WriteReport(options, entries, stdout);
+        WriteReport(options, entries.Select(e => e.Entry), stdout);
 
-        return 0;
+        return CheckCognitiveGate(options.CognitiveThreshold, entries, stderr);
+    }
+
+    // A report entry plus the source location the cognitive gate reports.
+    private sealed record LocatedEntry(CrapEntry Entry, string RelativePath, int StartLine, int EndLine);
+
+    // Opt-in gate (ADR-0014): runs after the full report is written, fails
+    // only when a score is strictly greater than the threshold.
+    private static int CheckCognitiveGate(int? threshold, IEnumerable<LocatedEntry> entries, TextWriter stderr)
+    {
+        if (threshold is not { } limit)
+        {
+            return 0;
+        }
+
+        var offenders = entries
+            .Where(e => e.Entry.CognitiveComplexity > limit)
+            .OrderByDescending(e => e.Entry.CognitiveComplexity)
+            .ToList();
+
+        foreach (var offender in offenders)
+        {
+            var entry = offender.Entry;
+            stderr.WriteLine($"error: {entry.Namespace}.{entry.TypeName}.{entry.Name} has cognitive complexity {entry.CognitiveComplexity}, above threshold {limit} ({offender.RelativePath}:{offender.StartLine}-{offender.EndLine})");
+        }
+
+        return offenders.Count > 0 ? 2 : 0;
     }
 
     private static string? ResolveSolutionPath(RunOptions options)
@@ -128,10 +154,10 @@ public static class Runner
         return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);
     }
 
-    private static List<CrapEntry> BuildEntries(
+    private static List<LocatedEntry> BuildEntries(
         RunOptions options, string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
     {
-        var entries = new List<CrapEntry>();
+        var entries = new List<LocatedEntry>();
 
         foreach (var projectPath in projectPaths)
         {
@@ -141,7 +167,7 @@ public static class Runner
         return entries;
     }
 
-    private static IEnumerable<CrapEntry> BuildEntriesForProject(
+    private static IEnumerable<LocatedEntry> BuildEntriesForProject(
         RunOptions options, string? solutionPath, string projectPath, CoverageData coverageData, TextWriter stderr)
     {
         var projectDirectory = Path.GetDirectoryName(projectPath)!;
@@ -174,7 +200,7 @@ public static class Runner
         file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") ||
         file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}");
 
-    private static IEnumerable<CrapEntry> BuildEntriesForFile(
+    private static IEnumerable<LocatedEntry> BuildEntriesForFile(
         RunOptions options, string coverageRootDirectory, string projectName, string file, CoverageData coverageData, TextWriter stderr)
     {
         var relativePath = Path.GetRelativePath(coverageRootDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
@@ -187,7 +213,7 @@ public static class Runner
                 continue;
             }
 
-            yield return BuildEntry(member, relativePath, coverageData, stderr);
+            yield return new LocatedEntry(BuildEntry(member, relativePath, coverageData, stderr), relativePath, member.StartLine, member.EndLine);
         }
     }
 
@@ -202,7 +228,7 @@ public static class Runner
         return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null);
     }
 
-    private static void WriteReport(RunOptions options, List<CrapEntry> entries, TextWriter stdout)
+    private static void WriteReport(RunOptions options, IEnumerable<CrapEntry> entries, TextWriter stdout)
     {
         var scored = CrapCalculator.ScoreAndSort(entries);
         stdout.Write(ReportFormatter.FormatTable(scored));

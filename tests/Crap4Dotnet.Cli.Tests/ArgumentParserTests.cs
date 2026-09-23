@@ -129,4 +129,65 @@ public class ArgumentParserTests
         Assert.Empty(result.Options.ModuleFilters);
         Assert.False(result.Options.UseExistingCoverage);
     }
+
+    [Fact]
+    public void CognitiveThreshold_NotGiven_IsNull()
+    {
+        var result = ArgumentParser.Parse([]);
+
+        Assert.Null(result.Options!.CognitiveThreshold);
+    }
+
+    [Fact]
+    public void CognitiveThreshold_BareAtEnd_Defaults15()
+    {
+        var result = ArgumentParser.Parse(["--cognitive-threshold"]);
+
+        Assert.Equal(15, result.Options!.CognitiveThreshold);
+    }
+
+    [Fact]
+    public void CognitiveThreshold_BareBeforeAnotherOption_Defaults15()
+    {
+        var result = ArgumentParser.Parse(["--cognitive-threshold", "--use-existing-coverage"]);
+
+        Assert.Equal(15, result.Options!.CognitiveThreshold);
+        Assert.True(result.Options.UseExistingCoverage);
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("25", 25)]
+    public void CognitiveThreshold_WithInteger_IsParsed(string value, int expected)
+    {
+        var result = ArgumentParser.Parse(["--cognitive-threshold", value]);
+
+        Assert.Equal(expected, result.Options!.CognitiveThreshold);
+    }
+
+    [Fact]
+    public void CognitiveThreshold_WithNonInteger_ReturnsError_NotAModuleFilter()
+    {
+        var result = ArgumentParser.Parse(["--cognitive-threshold", "Billing"]);
+
+        Assert.Equal("--cognitive-threshold expects an integer", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void CognitiveThreshold_Negative_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--cognitive-threshold", "-3"]);
+
+        Assert.Contains("--cognitive-threshold", result.ErrorMessage);
+        Assert.Contains("non-negative", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void CognitiveThreshold_AfterModuleFilters_KeepsTheFilters()
+    {
+        var result = ArgumentParser.Parse(["Billing", "Orders", "--cognitive-threshold", "10"]);
+
+        Assert.Equal(["Billing", "Orders"], result.Options!.ModuleFilters);
+        Assert.Equal(10, result.Options.CognitiveThreshold);
+    }
 }
