@@ -32,6 +32,15 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
         return walker._score;
     }
 
+    // A local function's own row starts at the nesting level where it is
+    // declared, plus 1, so moving nested code into a local function does not
+    // hide its nesting. Enclosing structures, lambdas and outer local
+    // functions all count. Every other member starts at 0.
+    public static int StartingNestingFor(SyntaxNode member) =>
+        member is LocalFunctionStatementSyntax
+            ? 1 + member.Ancestors().Count(a => RaisesNesting(a) || a is LocalFunctionStatementSyntax)
+            : 0;
+
     // Structures that add 1 plus the current nesting level and raise the
     // nesting level for everything inside them (sonar-dotnet nests the whole
     // node, including the condition). Switch sections, switch-expression
@@ -50,6 +59,14 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
         typeof(CatchClauseSyntax),
     ];
 
+    // Raise nesting for their body but add nothing themselves.
+    private static readonly HashSet<Type> NestingWithoutIncrementTypes =
+    [
+        typeof(SimpleLambdaExpressionSyntax),
+        typeof(ParenthesizedLambdaExpressionSyntax),
+        typeof(AnonymousMethodExpressionSyntax),
+    ];
+
     public override void Visit(SyntaxNode? node)
     {
         // Same scope boundary as the cyclomatic walk (ADR-0004/0010): nested
@@ -61,7 +78,7 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
 
         _score += IncrementFor(node) + IncrementForOperatorRun(node);
 
-        if (!IsNestingStructure(node))
+        if (!RaisesNesting(node))
         {
             base.Visit(node);
             return;
@@ -127,4 +144,7 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
     // same level as the body of the first `if` in the chain.
     private static bool IsNestingStructure(SyntaxNode node) =>
         NestingStructureTypes.Contains(node.GetType()) && node.Parent is not ElseClauseSyntax;
+
+    private static bool RaisesNesting(SyntaxNode node) =>
+        IsNestingStructure(node) || NestingWithoutIncrementTypes.Contains(node.GetType());
 }

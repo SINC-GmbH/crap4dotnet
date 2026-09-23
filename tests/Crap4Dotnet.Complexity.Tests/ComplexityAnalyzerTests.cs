@@ -425,4 +425,108 @@ public class ComplexityAnalyzerTests
         Assert.Contains(members, m => m.Name == "Arrow");
         Assert.Equal(5, members.Count);
     }
+
+    [Fact]
+    public void LocalFunction_CognitiveRowStartsAtDeclaredDepthPlusOne_AndIsExcludedFromEnclosingMember()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                public int Method(int value)
+                {
+                    if (value > 0)                         // +1
+                    {
+                        System.Func<int, int> f = x =>
+                        {
+                            int Local(int y)               // declared at depth 2
+                            {
+                                if (y > 0) { return 1; }   // +1 + 3
+                                return 0;
+                            }
+
+                            return Local(x);
+                        };
+
+                        return f(value);
+                    }
+
+                    return 0;
+                }
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.Equal(1, members.Single(m => m.Name == "Method").CognitiveComplexityScore);
+        Assert.Equal(4, members.Single(m => m.Name == "Local").CognitiveComplexityScore);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("static ")]
+    public void LocalFunctionAtTopLevel_StartsAtNestingOne_StaticOrNot(string modifier)
+    {
+        var source = $$"""
+            namespace Sample;
+
+            public class Widget
+            {
+                public int Method(int value)
+                {
+                    return Local(value);
+
+                    {{modifier}}int Local(int y)
+                    {
+                        if (y > 0) { return 1; }   // +1 + 1
+                        return 0;
+                    }
+                }
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.Equal(0, members.Single(m => m.Name == "Method").CognitiveComplexityScore);
+        Assert.Equal(2, members.Single(m => m.Name == "Local").CognitiveComplexityScore);
+    }
+
+    [Fact]
+    public void LocalFunctionInsideLocalFunction_AccumulatesDepth()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                public int Method(int value)
+                {
+                    return Outer(value);
+
+                    int Outer(int x)                       // starts at 1
+                    {
+                        for (var i = 0; i < x; i++)        // +1 + 1
+                        {
+                            int Inner(int y)               // declared at depth 2, starts at 3
+                            {
+                                while (y > 0) { y--; }     // +1 + 3
+                                return y;
+                            }
+
+                            x = Inner(x);
+                        }
+
+                        return x;
+                    }
+                }
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.Equal(0, members.Single(m => m.Name == "Method").CognitiveComplexityScore);
+        Assert.Equal(2, members.Single(m => m.Name == "Outer").CognitiveComplexityScore);
+        Assert.Equal(4, members.Single(m => m.Name == "Inner").CognitiveComplexityScore);
+    }
 }

@@ -241,4 +241,16 @@ public class CognitiveComplexityWalkerTests
     {
         Assert.Equal(expected, Score(body));
     }
+
+    [Theory]
+    [InlineData("System.Func<int, int> f = x => { if (x > 0) { return 1; } return 0; }; return f(value);", 2)]
+    [InlineData("System.Func<int, int> f = (x) => x > 0 ? 1 : 0; return f(value);", 2)]
+    [InlineData("System.Func<int, int> f = delegate (int x) { if (x > 0) { return 1; } return 0; }; return f(value);", 2)]
+    [InlineData("System.Func<int> f = () => 1; return f();", 0)]
+    [InlineData("while (a) { System.Func<int, int> f = x => x > 0 ? 1 : 0; } return 0;", 1 + 3)]
+    [InlineData("System.Func<int, System.Func<int, int>> f = x => y => y > x ? 1 : 0; return 0;", 3)]
+    public void LambdasAndAnonymousMethods_RaiseNestingWithoutAnIncrement(string body, int expected)
+    {
+        Assert.Equal(expected, Score(body));
+    }
 }

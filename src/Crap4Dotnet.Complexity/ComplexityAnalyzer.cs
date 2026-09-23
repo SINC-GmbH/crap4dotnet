@@ -98,7 +98,7 @@ public static class ComplexityAnalyzer
             StartLine: lineSpan.StartLinePosition.Line + 1,
             EndLine: lineSpan.EndLinePosition.Line + 1,
             ComplexityScore: ComputeComplexity(node),
-            CognitiveComplexityScore: CognitiveComplexityWalker.Compute(node, name, startingNesting: 0));
+            CognitiveComplexityScore: CognitiveComplexityWalker.Compute(node, name, CognitiveComplexityWalker.StartingNestingFor(node)));
     }
 
     private static int ComputeComplexity(SyntaxNode memberNode)
