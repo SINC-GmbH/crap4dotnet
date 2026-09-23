@@ -33,15 +33,20 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
 
     // Structures that add 1 plus the current nesting level and raise the
     // nesting level for everything inside them (sonar-dotnet nests the whole
-    // node, including the condition).
+    // node, including the condition). Switch sections, switch-expression
+    // arms and `when` guards add nothing by themselves.
     private static readonly HashSet<Type> NestingStructureTypes =
     [
         typeof(IfStatementSyntax),
+        typeof(ConditionalExpressionSyntax),
+        typeof(SwitchStatementSyntax),
+        typeof(SwitchExpressionSyntax),
         typeof(WhileStatementSyntax),
         typeof(DoStatementSyntax),
         typeof(ForStatementSyntax),
         typeof(ForEachStatementSyntax),
         typeof(ForEachVariableStatementSyntax),
+        typeof(CatchClauseSyntax),
     ];
 
     public override void Visit(SyntaxNode? node)
@@ -53,18 +58,34 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
             return;
         }
 
+        _score += IncrementFor(node);
+
         if (!IsNestingStructure(node))
         {
             base.Visit(node);
             return;
         }
 
-        _score += 1 + _nesting;
         _nesting++;
         base.Visit(node);
         _nesting--;
     }
 
+    // `goto` pays for nesting like a structure but does not raise nesting
+    // (sonar-dotnet; the whitepaper gives it a flat +1). `else` and `else if`
+    // are a flat +1: the `else` clause pays, its `if` does not.
+    private int IncrementFor(SyntaxNode node)
+    {
+        if (IsNestingStructure(node) || node is GotoStatementSyntax)
+        {
+            return 1 + _nesting;
+        }
+
+        return node is ElseClauseSyntax ? 1 : 0;
+    }
+
+    // The `if` of an `else if` neither pays nor nests: its body stays at the
+    // same level as the body of the first `if` in the chain.
     private static bool IsNestingStructure(SyntaxNode node) =>
-        NestingStructureTypes.Contains(node.GetType());
+        NestingStructureTypes.Contains(node.GetType()) && node.Parent is not ElseClauseSyntax;
 }
