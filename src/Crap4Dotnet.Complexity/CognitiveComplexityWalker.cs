@@ -9,6 +9,7 @@ namespace Crap4Dotnet.Complexity;
 // ComplexityAnalyzer because the rules differ.
 internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
 {
+    private readonly HashSet<SyntaxNode> _continuedOperatorRuns = [];
     private int _nesting;
     private int _score;
 
@@ -58,7 +59,7 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
             return;
         }
 
-        _score += IncrementFor(node);
+        _score += IncrementFor(node) + IncrementForOperatorRun(node);
 
         if (!IsNestingStructure(node))
         {
@@ -82,6 +83,44 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
         }
 
         return node is ElseClauseSyntax ? 1 : 0;
+    }
+
+    private static readonly HashSet<SyntaxKind> LogicalOperatorKinds =
+    [
+        SyntaxKind.LogicalAndExpression,
+        SyntaxKind.LogicalOrExpression,
+        SyntaxKind.AndPattern,
+        SyntaxKind.OrPattern,
+    ];
+
+    // A run of the same boolean operator (or pattern combinator) costs 1: a
+    // node pays only when its left operand is not the same operator. A
+    // same-kind right operand (`a && (b && c)`) continues the run. `!` and
+    // parentheses around a different operator start a new run.
+    private int IncrementForOperatorRun(SyntaxNode node)
+    {
+        if (!LogicalOperatorKinds.Contains(node.Kind()) || _continuedOperatorRuns.Contains(node))
+        {
+            return 0;
+        }
+
+        var operands = node.ChildNodes().Select(StripParentheses).ToList();
+        if (operands[1].IsKind(node.Kind()))
+        {
+            _continuedOperatorRuns.Add(operands[1]);
+        }
+
+        return operands[0].IsKind(node.Kind()) ? 0 : 1;
+    }
+
+    private static SyntaxNode StripParentheses(SyntaxNode node)
+    {
+        while (node is ParenthesizedExpressionSyntax or ParenthesizedPatternSyntax)
+        {
+            node = node.ChildNodes().Single();
+        }
+
+        return node;
     }
 
     // The `if` of an `else if` neither pays nor nests: its body stays at the

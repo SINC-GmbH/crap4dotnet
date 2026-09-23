@@ -198,4 +198,47 @@ public class CognitiveComplexityWalkerTests
     {
         Assert.Equal(expected, Score(body));
     }
+
+    [Theory]
+    [InlineData("return a && b;", 1)]
+    [InlineData("return a || b;", 1)]
+    [InlineData("return a && b && c && d && e;", 1)]
+    [InlineData("return a || b || c || d || e;", 1)]
+    [InlineData("return a && b || c;", 2)]
+    [InlineData("return a && (b && c);", 1)]
+    [InlineData("return a && !(b && c) && d;", 2)]
+    [InlineData("return d || a && (!b || !c);", 3)]
+    public void BooleanOperators_ScoreOnePerRunOfTheSameOperator(string body, int expected)
+    {
+        Assert.Equal(expected, Score(body));
+    }
+
+    [Fact]
+    public void WhitepaperMixedOperatorExample_ScoresFourIncludingTheIf()
+    {
+        // SonarSource whitepaper: +1 for the `if`, +1 for each of the three
+        // operator runs (`&& &&`, `|| ||`, `&&`).
+        Assert.Equal(4, Score("if (a && b && c || d || e && f) { } return 0;"));
+    }
+
+    [Theory]
+    [InlineData("return o is 1 or 2;", 1)]
+    [InlineData("return o is 1 or 2 or 3;", 1)]
+    [InlineData("return o is > 1 and < 5 or 9;", 2)]
+    [InlineData("return (o is 1 or 2) || (o is 3 or 5);", 3)]
+    [InlineData("return o is not string;", 0)]
+    [InlineData("return o is not (1 or 2);", 1)]
+    public void PatternCombinators_ScoreOnePerRunOfTheSameCombinator(string body, int expected)
+    {
+        Assert.Equal(expected, Score(body));
+    }
+
+    [Theory]
+    [InlineData("switch (o) { case int i when i > 0 && i < 9: return 1; default: return 0; }", 1 + 1)]
+    [InlineData("return o switch { int i when i > 0 || i < -9 => 1, _ => 0 };", 1 + 1)]
+    [InlineData("try { return 1; } catch (System.Exception ex) when (a && ex is System.ArgumentException) { return 0; }", 1 + 1)]
+    public void OperatorRunsInsideWhenGuards_AreCounted(string body, int expected)
+    {
+        Assert.Equal(expected, Score(body));
+    }
 }
