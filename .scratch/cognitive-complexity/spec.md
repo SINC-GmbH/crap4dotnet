@@ -217,8 +217,8 @@ Increment kinds:
 - **Fundamental** (flat +1):
   - each run of the same boolean operator: +1 when a `&&` / `||` node's
     left operand (parentheses removed) is not the same operator. `!` and
-    parentheses start a new run. Example: `a && b && c || d || e && f` =
-    4; `a && !(b && c) && d` = 2.
+    parentheses start a new run. Example: `if (a && b && c || d || e && f)` =
+    4 (1 for the `if`, 3 for the runs); `a && !(b && c) && d` = 2.
   - the same rule for `and` / `or` patterns, counted separately from
     boolean operators. Example: `(x is 1 or 2) || (y is 3 or 5)` = 3.
   - recursion: +1 once per member, no matter how many self-calls it has.
@@ -316,7 +316,7 @@ Required rule cases:
   version if +2, else if +1, else +1) vs an `if` inside `else { }`;
 - boolean runs: single operator, long single-operator run, mixed
   operators, `!` and parentheses starting a new run, and the documented
-  cases `a && b && c || d || e && f` = 4, `a && !(b && c) && d` = 2,
+  cases `if (a && b && c || d || e && f)` = 4 (including the `if`), `a && !(b && c) && d` = 2,
   `d || a && (!b || !c)` = 3;
 - patterns: `(x is 1 or 2) || (y is 3 or 5)` = 3, `o is not string` = 0,
   `is` with a property pattern = 0;

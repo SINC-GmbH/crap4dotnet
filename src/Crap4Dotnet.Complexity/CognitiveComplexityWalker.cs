@@ -176,7 +176,10 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
     // The `if` of an `else if` neither pays nor nests: its body stays at the
     // same level as the body of the first `if` in the chain.
     private static bool IsNestingStructure(SyntaxNode node) =>
-        NestingStructureTypes.Contains(node.GetType()) && node.Parent is not ElseClauseSyntax;
+        NestingStructureTypes.Contains(node.GetType()) && !IsElseIf(node);
+
+    private static bool IsElseIf(SyntaxNode node) =>
+        node is IfStatementSyntax { Parent: ElseClauseSyntax };
 
     private static bool RaisesNesting(SyntaxNode node) =>
         IsNestingStructure(node) || NestingWithoutIncrementTypes.Contains(node.GetType());

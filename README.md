@@ -26,6 +26,7 @@ crap4dotnet [module-filter ...]
       --coverage-path <path>    Cobertura XML to read. Default: newest **/TestResults/**/coverage.cobertura.xml.
       --lcov <path>             Read LCOV instead of Cobertura.
       --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
+      --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
 
   module-filter   optional project/namespace-name fragment(s) to restrict analysis
 ```

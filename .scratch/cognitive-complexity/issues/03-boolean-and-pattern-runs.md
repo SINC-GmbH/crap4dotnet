@@ -15,7 +15,7 @@ operator, not per operator, as in sonar-dotnet. See `../spec.md`
       boolean operators
 - [x] Tests: single `&&` = 1; long single-operator run = 1; mixed operators
 - [x] Tests (sonar-dotnet cases, written as our own data):
-      `a && b && c || d || e && f` = 4; `a && !(b && c) && d` = 2;
+      `if (a && b && c || d || e && f)` = 4 (including the `if`); `a && !(b && c) && d` = 2;
       `d || a && (!b || !c)` = 3; `(x is 1 or 2) || (y is 3 or 5)` = 3;
       `o is not string` = 0
 - [x] Runs inside a `when` guard are counted; the guard itself adds 0

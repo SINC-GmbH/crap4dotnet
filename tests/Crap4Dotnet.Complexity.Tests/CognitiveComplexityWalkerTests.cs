@@ -290,4 +290,14 @@ public class CognitiveComplexityWalkerTests
     {
         Assert.Equal(expected, ScoreFact(body));
     }
+
+    [Theory]
+    [InlineData("if (a) { } else while (b) { } return 0;", 1 + 1 + 2)]
+    [InlineData("if (a) { } else for (;;) { } return 0;", 1 + 1 + 2)]
+    [InlineData("if (a) { } else switch (value) { case 1: break; } return 0;", 1 + 1 + 2)]
+    [InlineData("if (a) { } else try { } catch (System.Exception) { } return 0;", 1 + 1 + 2)]
+    public void StructureOtherThanIfDirectlyAfterElse_IsScoredAsNested(string body, int expected)
+    {
+        Assert.Equal(expected, Score(body));
+    }
 }
