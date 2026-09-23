@@ -6,16 +6,16 @@ operator, not per operator, as in sonar-dotnet. See `../spec.md`
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] +1 for a `&&` / `||` node whose left operand (parentheses removed) is
+- [x] +1 for a `&&` / `||` node whose left operand (parentheses removed) is
       not the same operator; a same-kind right operand is ignored
-- [ ] `!` and parentheses start a new run
-- [ ] `and` / `or` patterns follow the same rule, counted separately from
+- [x] `!` and parentheses start a new run
+- [x] `and` / `or` patterns follow the same rule, counted separately from
       boolean operators
-- [ ] Tests: single `&&` = 1; long single-operator run = 1; mixed operators
-- [ ] Tests (sonar-dotnet cases, written as our own data):
+- [x] Tests: single `&&` = 1; long single-operator run = 1; mixed operators
+- [x] Tests (sonar-dotnet cases, written as our own data):
       `a && b && c || d || e && f` = 4; `a && !(b && c) && d` = 2;
       `d || a && (!b || !c)` = 3; `(x is 1 or 2) || (y is 3 or 5)` = 3;
       `o is not string` = 0
-- [ ] Runs inside a `when` guard are counted; the guard itself adds 0
+- [x] Runs inside a `when` guard are counted; the guard itself adds 0

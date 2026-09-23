@@ -124,18 +124,26 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
     // parentheses around a different operator start a new run.
     private int IncrementForOperatorRun(SyntaxNode node)
     {
-        if (!LogicalOperatorKinds.Contains(node.Kind()) || _continuedOperatorRuns.Contains(node))
+        if (!StartsOperatorRunCheck(node))
         {
             return 0;
         }
 
         var operands = node.ChildNodes().Select(StripParentheses).ToList();
-        if (operands[1].IsKind(node.Kind()))
-        {
-            _continuedOperatorRuns.Add(operands[1]);
-        }
+        MarkContinuedRun(node, operands[1]);
 
         return operands[0].IsKind(node.Kind()) ? 0 : 1;
+    }
+
+    private bool StartsOperatorRunCheck(SyntaxNode node) =>
+        LogicalOperatorKinds.Contains(node.Kind()) && !_continuedOperatorRuns.Contains(node);
+
+    private void MarkContinuedRun(SyntaxNode node, SyntaxNode rightOperand)
+    {
+        if (rightOperand.IsKind(node.Kind()))
+        {
+            _continuedOperatorRuns.Add(rightOperand);
+        }
     }
 
     // Syntax-only recursion detection: a plain `Name(...)` or
