@@ -57,8 +57,8 @@ public class CognitiveGateTests
         var result = RunFixture(cognitiveThreshold: 0);
 
         Assert.Equal(2, result.ExitCode);
-        Assert.Contains("FixtureApp.Widget.SingleIfMethod has cognitive complexity 1, above threshold 0 (FixtureApp/Widget.cs:10-18)", result.Stderr);
-        Assert.Contains("FixtureApp.Widget.BranchingProperty has cognitive complexity 1", result.Stderr);
+        Assert.Contains("gate: FixtureApp.Widget.SingleIfMethod has cognitive complexity 1, above threshold 0 (FixtureApp/Widget.cs:10-18)", result.Stderr);
+        Assert.Contains("gate: FixtureApp.Widget.BranchingProperty has cognitive complexity 1", result.Stderr);
         Assert.DoesNotContain("TrivialMethod has cognitive complexity", result.Stderr);
         Assert.Contains("TrivialMethod", result.Stdout);
         Assert.NotNull(result.Json);

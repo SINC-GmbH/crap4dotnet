@@ -22,8 +22,9 @@ public static class Runner
         return CheckCognitiveGate(options.CognitiveThreshold, entries, stderr);
     }
 
-    // A report entry plus the source location the cognitive gate reports.
-    private sealed record LocatedEntry(CrapEntry Entry, string RelativePath, int StartLine, int EndLine);
+    // A report entry plus the analyzed member and its file, which the
+    // cognitive gate reports.
+    private sealed record LocatedEntry(Complexity.ScoreableMember Member, string RelativePath, CrapEntry Entry);
 
     // Opt-in gate (ADR-0014): runs after the full report is written, fails
     // only when a score is strictly greater than the threshold.
@@ -34,12 +35,12 @@ public static class Runner
             return 0;
         }
 
-        var offenders = entries.Where(e => e.Entry.CognitiveComplexity > limit).ToList();
+        var offenders = entries.Where(e => e.Member.CognitiveComplexityScore > limit).ToList();
 
         foreach (var offender in offenders)
         {
-            var entry = offender.Entry;
-            stderr.WriteLine($"error: {Identity(entry.Namespace, entry.TypeName, entry.Name)} has cognitive complexity {entry.CognitiveComplexity}, above threshold {limit} {Location(offender.RelativePath, offender.StartLine, offender.EndLine)}");
+            var member = offender.Member;
+            stderr.WriteLine($"gate: {Identity(member)} has cognitive complexity {member.CognitiveComplexityScore}, above threshold {limit} {Location(member, offender.RelativePath)}");
         }
 
         return offenders.Count > 0 ? 2 : 0;
@@ -210,7 +211,7 @@ public static class Runner
                 continue;
             }
 
-            yield return new LocatedEntry(BuildEntry(member, relativePath, coverageData, stderr), relativePath, member.StartLine, member.EndLine);
+            yield return new LocatedEntry(member, relativePath, BuildEntry(member, relativePath, coverageData, stderr));
         }
     }
 
@@ -219,15 +220,17 @@ public static class Runner
         var coverage = coverageData.GetRangeCoverage(relativePath, member.StartLine, member.EndLine);
         if (coverage is null)
         {
-            stderr.WriteLine($"warning: no coverage data for {Identity(member.Namespace, member.TypeName, member.Name)} {Location(relativePath, member.StartLine, member.EndLine)}");
+            stderr.WriteLine($"warning: no coverage data for {Identity(member)} {Location(member, relativePath)}");
         }
 
         return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null);
     }
 
-    private static string Identity(string ns, string typeName, string name) => $"{ns}.{typeName}.{name}";
+    private static string Identity(Complexity.ScoreableMember member) =>
+        $"{member.Namespace}.{member.TypeName}.{member.Name}";
 
-    private static string Location(string relativePath, int startLine, int endLine) => $"({relativePath}:{startLine}-{endLine})";
+    private static string Location(Complexity.ScoreableMember member, string relativePath) =>
+        $"({relativePath}:{member.StartLine}-{member.EndLine})";
 
     private static void WriteReport(RunOptions options, IEnumerable<CrapEntry> entries, TextWriter stdout)
     {

@@ -76,7 +76,7 @@ SimpleMethod                   MyApp.Billing                          1    0  10
 
 ### Cognitive complexity gate
 
-`--cognitive-threshold [n]` (opt-in, default 15) fails the run when any reported row (after module filters) has `Cog` **greater than** `n`; equal passes. The table and `.metrics/crap.json` are still written, each offender is listed on stderr with score and `file:start-end`, and the exit code is **2**. Exit code 1 means a tool error (bad arguments, missing coverage). A non-integer value after the flag (e.g. `--cognitive-threshold Billing`) is a usage error, never a module filter; put module filters before the flag.
+`--cognitive-threshold [n]` (opt-in, default 15) fails the run when any reported row (after module filters) has `Cog` **greater than** `n`; equal passes. The table and `.metrics/crap.json` are still written, each offender is listed on stderr as a `gate:` line with score and `file:start-end`, and the exit code is **2**. Exit code 1 means a tool error (bad arguments, missing coverage). A non-integer value after the flag (e.g. `--cognitive-threshold Billing`) is a usage error, never a module filter; put module filters before the flag.
 
 `Cov%`/`CRAP` show `N/A` (not `0%`) when no coverage data could be matched to a method's line range — never mistake "unknown" for "untested".
 

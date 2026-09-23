@@ -138,8 +138,8 @@ only report.
   does not start with `-`, crap4dotnet stops with a usage error; it never
   takes it as a module filter. `n` must not be negative.
 - On failure the table is still printed and `.metrics/crap.json` is still
-  written. Then each failing member is listed on stderr with its score and
-  location.
+  written. Then each failing member is listed on stderr, on a line that
+  starts with `gate:`, with its score and location.
 
 Exit codes:
 
