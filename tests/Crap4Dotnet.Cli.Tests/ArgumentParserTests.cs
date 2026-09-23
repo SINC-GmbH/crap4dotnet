@@ -174,6 +174,14 @@ public class ArgumentParserTests
     }
 
     [Fact]
+    public void CognitiveThreshold_WithPlusSign_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--cognitive-threshold", "+5"]);
+
+        Assert.Equal("--cognitive-threshold expects an integer", result.ErrorMessage);
+    }
+
+    [Fact]
     public void CognitiveThreshold_Negative_ReturnsError()
     {
         var result = ArgumentParser.Parse(["--cognitive-threshold", "-3"]);

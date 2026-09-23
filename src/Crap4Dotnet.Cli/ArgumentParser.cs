@@ -92,7 +92,7 @@ public static class ArgumentParser
     // else is an error, never a module filter.
     private static int TakeCognitiveThreshold(ArgCursor cursor)
     {
-        if (int.TryParse(cursor.PeekNext(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var threshold))
+        if (TryParseThreshold(cursor.PeekNext(), out var threshold))
         {
             cursor.Index++;
             return RequireNonNegative(threshold);
@@ -100,6 +100,12 @@ public static class ArgumentParser
 
         return DefaultUnlessValueGiven(cursor.PeekNext());
     }
+
+    // A leading `-` is parsed so a negative value gets its own error; a
+    // leading `+` is not an integer here.
+    private static bool TryParseThreshold(string? next, out int threshold) =>
+        int.TryParse(next, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out threshold) &&
+        !next!.StartsWith('+');
 
     private static int RequireNonNegative(int threshold) =>
         threshold >= 0

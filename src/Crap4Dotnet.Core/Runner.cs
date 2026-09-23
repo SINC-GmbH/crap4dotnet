@@ -34,15 +34,12 @@ public static class Runner
             return 0;
         }
 
-        var offenders = entries
-            .Where(e => e.Entry.CognitiveComplexity > limit)
-            .OrderByDescending(e => e.Entry.CognitiveComplexity)
-            .ToList();
+        var offenders = entries.Where(e => e.Entry.CognitiveComplexity > limit).ToList();
 
         foreach (var offender in offenders)
         {
             var entry = offender.Entry;
-            stderr.WriteLine($"error: {entry.Namespace}.{entry.TypeName}.{entry.Name} has cognitive complexity {entry.CognitiveComplexity}, above threshold {limit} ({offender.RelativePath}:{offender.StartLine}-{offender.EndLine})");
+            stderr.WriteLine($"error: {Identity(entry.Namespace, entry.TypeName, entry.Name)} has cognitive complexity {entry.CognitiveComplexity}, above threshold {limit} {Location(offender.RelativePath, offender.StartLine, offender.EndLine)}");
         }
 
         return offenders.Count > 0 ? 2 : 0;
@@ -222,11 +219,15 @@ public static class Runner
         var coverage = coverageData.GetRangeCoverage(relativePath, member.StartLine, member.EndLine);
         if (coverage is null)
         {
-            stderr.WriteLine($"warning: no coverage data for {member.Namespace}.{member.TypeName}.{member.Name} ({relativePath}:{member.StartLine}-{member.EndLine})");
+            stderr.WriteLine($"warning: no coverage data for {Identity(member.Namespace, member.TypeName, member.Name)} {Location(relativePath, member.StartLine, member.EndLine)}");
         }
 
         return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null);
     }
+
+    private static string Identity(string ns, string typeName, string name) => $"{ns}.{typeName}.{name}";
+
+    private static string Location(string relativePath, int startLine, int endLine) => $"({relativePath}:{startLine}-{endLine})";
 
     private static void WriteReport(RunOptions options, IEnumerable<CrapEntry> entries, TextWriter stdout)
     {

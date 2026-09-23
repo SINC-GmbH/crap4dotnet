@@ -57,7 +57,7 @@ crap4dotnet --cognitive-threshold 10
 crap4dotnet --help
 ```
 
-By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs `dotnet test --collect:"XPlat Code Coverage"` (or your `--coverage-command`), and aborts with a non-zero exit — writing no report — if that command fails.
+By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs `dotnet test --collect:"XPlat Code Coverage"` (or your `--coverage-command`), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no `coverage.cobertura.xml` was produced.
 
 ### Output
 
@@ -72,7 +72,7 @@ ComplexMethod                  MyApp.Billing                         12   18   4
 SimpleMethod                   MyApp.Billing                          1    0  100.0%      1.0
 ```
 
-`Cog` is the cognitive complexity (SonarSource rule S3776, scored like sonar-dotnet; JSON field `cognitiveComplexity`, directly after `complexity`). `CC` counts paths (how many tests a member needs); `Cog` measures how hard it is to read — nesting costs extra, an `else if` chain or a flat `switch` stays cheap. The table is still sorted by CRAP, not by `Cog`. Known differences from SonarQube (local functions have their own row, starting at their declared nesting depth + 1; `this.Name(...)` recursion; anonymous methods nest) are listed in ADR-0015.
+`Cog` is the cognitive complexity (SonarSource rule S3776, scored like sonar-dotnet; JSON field `cognitiveComplexity`, directly after `complexity`). `CC` counts paths (how many tests a member needs); `Cog` measures how hard it is to read — nesting costs extra, an `else if` chain or a flat `switch` stays cheap. The table is still sorted by CRAP, not by `Cog`. Known differences from SonarQube (local functions have their own row, starting at their declared nesting depth + 1; `this.Name(...)` recursion; anonymous methods nest; generic self-calls `Name<T>(...)` are not counted as recursion) are listed in ADR-0015.
 
 ### Cognitive complexity gate
 
@@ -106,7 +106,7 @@ Overloaded methods appear as separate rows sharing the same display name — ide
 
 ## Troubleshooting
 
-- **`dotnet test` fails / coverage command exits non-zero**: crap4dotnet prints the failing command and exit code, then stops before touching `.metrics/crap.json`. Run the command yourself to see the real test failure.
+- **`dotnet test` fails / coverage command exits non-zero**: if a coverage report was still produced, crap4dotnet prints a warning and reports on the tests that did run. If no report was produced, it prints the failing command and exit code, then stops before touching `.metrics/crap.json`. Run the command yourself to see the real test failure.
 - **All coverage shows 0%**: if your solution has multiple test projects, check whether one of them drives the code under test out-of-process (e.g. spawning a subprocess) — Coverlet only instruments the current process, so that project's own report will show zero hits for everything the subprocess did. crap4dotnet merges all discovered reports, so this should self-correct; if it doesn't, verify `dotnet test --collect:"XPlat Code Coverage"` on its own produces a non-empty Cobertura file for the project in question.
 - **Functions show N/A coverage**: no coverage report recorded any line in that method's range at all — most commonly a file that no test ever loads/executes, or (rarely) a source-file path shape crap4dotnet's suffix-based path matching didn't recognize. Coverage-to-source matching is intentionally lenient (it matches by path suffix, so both solution-relative and absolute Cobertura filenames resolve), but genuinely divergent layouts can still fail to match.
 - **A method I didn't expect appears/disappears**: property accessors are only scored when they contain branching logic (ADR-0007); trivial auto-properties never appear. Local functions get independent entries; lambdas never do — their branches count toward the enclosing method instead.

@@ -124,7 +124,7 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
     // parentheses around a different operator start a new run.
     private int IncrementForOperatorRun(SyntaxNode node)
     {
-        if (!StartsOperatorRunCheck(node))
+        if (!IsUncountedOperatorNode(node))
         {
             return 0;
         }
@@ -135,7 +135,7 @@ internal sealed class CognitiveComplexityWalker : CSharpSyntaxWalker
         return operands[0].IsKind(node.Kind()) ? 0 : 1;
     }
 
-    private bool StartsOperatorRunCheck(SyntaxNode node) =>
+    private bool IsUncountedOperatorNode(SyntaxNode node) =>
         LogicalOperatorKinds.Contains(node.Kind()) && !_continuedOperatorRuns.Contains(node);
 
     private void MarkContinuedRun(SyntaxNode node, SyntaxNode rightOperand)

@@ -72,8 +72,9 @@ cyclomatic scoring, because the rules differ.
 A call is a self-call when it is a plain `Name(...)` or `this.Name(...)` call
 with the member's name and the same number of arguments as the member has
 parameters. Members without a parameter list (property accessors) never
-match. Indirect recursion is not detected. A constructor's `: this(...)`
-initializer is not recursion.
+match. Indirect recursion is not detected, and neither is a generic
+self-call such as `Name<T>(...)`, as only a plain identifier is matched. A
+constructor's `: this(...)` initializer is not recursion.
 
 ### Local functions
 
