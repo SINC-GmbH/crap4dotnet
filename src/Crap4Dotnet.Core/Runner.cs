@@ -199,7 +199,7 @@ public static class Runner
             stderr.WriteLine($"warning: no coverage data for {member.Namespace}.{member.TypeName}.{member.Name} ({relativePath}:{member.StartLine}-{member.EndLine})");
         }
 
-        return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, coverage, null);
+        return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null);
     }
 
     private static void WriteReport(RunOptions options, List<CrapEntry> entries, TextWriter stdout)

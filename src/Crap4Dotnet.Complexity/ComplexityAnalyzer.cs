@@ -97,7 +97,8 @@ public static class ComplexityAnalyzer
             TypeName: GetContainingTypeName(node),
             StartLine: lineSpan.StartLinePosition.Line + 1,
             EndLine: lineSpan.EndLinePosition.Line + 1,
-            ComplexityScore: ComputeComplexity(node));
+            ComplexityScore: ComputeComplexity(node),
+            CognitiveComplexityScore: CognitiveComplexityWalker.Compute(node, name, startingNesting: 0));
     }
 
     private static int ComputeComplexity(SyntaxNode memberNode)

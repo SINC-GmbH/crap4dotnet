@@ -20,9 +20,9 @@ public class CrapCalculatorTests
     {
         var entries = new[]
         {
-            new CrapEntry("Low", "Ns", "T", 1, 1.0, null),
-            new CrapEntry("Unresolvable", "Ns", "T", 3, null, null),
-            new CrapEntry("High", "Ns", "T", 4, 0.0, null),
+            new CrapEntry("Low", "Ns", "T", 1, 0, 1.0, null),
+            new CrapEntry("Unresolvable", "Ns", "T", 3, 0, null, null),
+            new CrapEntry("High", "Ns", "T", 4, 0, 0.0, null),
         };
 
         var scored = CrapCalculator.ScoreAndSort(entries);

@@ -371,4 +371,58 @@ public class ComplexityAnalyzerTests
         Assert.Contains(members, m => m.ComplexityScore == 1);
         Assert.Contains(members, m => m.ComplexityScore == 2);
     }
+
+    [Fact]
+    public void EveryMemberKind_CarriesACognitiveScore()
+    {
+        const string source = """
+            namespace Sample;
+
+            public class Widget
+            {
+                private int _field;
+
+                public Widget(int value)
+                {
+                    if (value > 0) { _field = value; }
+                }
+
+                public int Method(int value)
+                {
+                    for (var i = 0; i < value; i++)
+                    {
+                        if (i > 2) { }
+                    }
+
+                    return Local();
+
+                    int Local()
+                    {
+                        while (value > 0) { value--; }
+                        return value;
+                    }
+                }
+
+                public int Accessor
+                {
+                    get
+                    {
+                        if (_field > 0) { return _field; }
+                        return 0;
+                    }
+                }
+
+                public int Arrow => _field > 0 && _field < 10 ? 1 : 0;
+            }
+            """;
+
+        var members = ComplexityAnalyzer.Analyze(source);
+
+        Assert.Equal(1, members.Single(m => m.Name == "Widget").CognitiveComplexityScore);
+        Assert.Equal(3, members.Single(m => m.Name == "Method").CognitiveComplexityScore);
+        Assert.Equal(1, members.Single(m => m.Name == "Accessor").CognitiveComplexityScore);
+        Assert.Contains(members, m => m.Name == "Local");
+        Assert.Contains(members, m => m.Name == "Arrow");
+        Assert.Equal(5, members.Count);
+    }
 }

@@ -9,7 +9,7 @@ public static class ReportFormatter
 {
     public static string FormatTable(IReadOnlyList<CrapEntry> entries)
     {
-        var header = $"{"Function",-30} {"Namespace",-35} {"CC",4} {"Cov%",7} {"CRAP",8}";
+        var header = $"{"Function",-30} {"Namespace",-35} {"CC",4} {"Cog",4} {"Cov%",7} {"CRAP",8}";
         var separator = new string('-', header.Length);
 
         var builder = new StringBuilder();
@@ -20,7 +20,7 @@ public static class ReportFormatter
 
         foreach (var entry in entries)
         {
-            builder.AppendLine($"{entry.Name,-30} {entry.Namespace,-35} {entry.Complexity,4} {FormatCoverage(entry.Coverage),7} {FormatScore(entry.Score),8}");
+            builder.AppendLine($"{entry.Name,-30} {entry.Namespace,-35} {entry.Complexity,4} {entry.CognitiveComplexity,4} {FormatCoverage(entry.Coverage),7} {FormatScore(entry.Score),8}");
         }
 
         return builder.ToString();
@@ -45,6 +45,7 @@ public static class ReportFormatter
                     entry.Namespace,
                     entry.TypeName,
                     entry.Complexity,
+                    entry.CognitiveComplexity,
                     entry.Coverage,
                     entry.Score))
                 .ToList());
@@ -64,6 +65,7 @@ public static class ReportFormatter
         [property: JsonPropertyName("namespace")] string Namespace,
         [property: JsonPropertyName("typeName")] string TypeName,
         [property: JsonPropertyName("complexity")] int Complexity,
+        [property: JsonPropertyName("cognitiveComplexity")] int CognitiveComplexity,
         [property: JsonPropertyName("coverage")] double? Coverage,
         [property: JsonPropertyName("crap")] double? Crap);
 }

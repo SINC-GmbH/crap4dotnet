@@ -6,4 +6,5 @@ public sealed record ScoreableMember(
     string TypeName,
     int StartLine,
     int EndLine,
-    int ComplexityScore);
+    int ComplexityScore,
+    int CognitiveComplexityScore);

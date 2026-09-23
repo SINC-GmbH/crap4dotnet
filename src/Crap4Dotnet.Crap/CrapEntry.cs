@@ -5,5 +5,6 @@ public sealed record CrapEntry(
     string Namespace,
     string TypeName,
     int Complexity,
+    int CognitiveComplexity,
     double? Coverage,
     double? Score);

@@ -31,6 +31,7 @@ public class RunnerTests
             Assert.Contains("TrivialMethod", table);
             Assert.Contains("SingleIfMethod", table);
             Assert.Contains("N/A", table);
+            Assert.Contains("Cog", table);
 
             Assert.Contains("Overload", stderr.ToString());
 
@@ -38,6 +39,7 @@ public class RunnerTests
             var json = File.ReadAllText(metricsPath);
             Assert.Contains("\"entries\"", json);
             Assert.Contains("TrivialMethod", json);
+            Assert.Contains("\"cognitiveComplexity\"", json);
         }
         finally
         {

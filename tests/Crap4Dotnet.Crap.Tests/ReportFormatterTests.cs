@@ -6,8 +6,8 @@ public class ReportFormatterTests
 {
     private static readonly IReadOnlyList<CrapEntry> Entries =
     [
-        new CrapEntry("High", "Sample", "Widget", 4, 0.0, 20.0),
-        new CrapEntry("Unresolvable", "Sample", "Widget", 3, null, null),
+        new CrapEntry("High", "Sample", "Widget", 4, 7, 0.0, 20.0),
+        new CrapEntry("Unresolvable", "Sample", "Widget", 3, 2, null, null),
     ];
 
     [Fact]
@@ -25,6 +25,17 @@ public class ReportFormatterTests
     }
 
     [Fact]
+    public void FormatTable_ShowsCogColumnRightAlignedDirectlyAfterCC()
+    {
+        var lines = ReportFormatter.FormatTable(Entries).Split(Environment.NewLine);
+
+        var header = lines[2];
+        var highRow = lines[4];
+        Assert.Contains("   CC  Cog    Cov%", header);
+        Assert.Contains("    4    7    0.0%", highRow);
+    }
+
+    [Fact]
     public void FormatJson_MatchesDocumentedShape()
     {
         var json = ReportFormatter.FormatJson(Entries);
@@ -37,5 +48,13 @@ public class ReportFormatterTests
         Assert.Contains("\"coverage\"", json);
         Assert.Contains("\"crap\"", json);
         Assert.Contains("null", json);
+    }
+
+    [Fact]
+    public void FormatJson_AddsCognitiveComplexityDirectlyAfterComplexity()
+    {
+        var json = ReportFormatter.FormatJson(Entries);
+
+        Assert.Contains("\"complexity\": 4,\n      \"cognitiveComplexity\": 7,\n      \"coverage\"", json.ReplaceLineEndings("\n"));
     }
 }
