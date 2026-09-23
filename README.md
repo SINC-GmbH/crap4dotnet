@@ -81,6 +81,46 @@ crap4dotnet --cognitive-threshold
 crap4dotnet --cognitive-threshold 10
 ```
 
+## Cognitive complexity
+
+Next to cyclomatic complexity (`CC`), every row shows a cognitive complexity
+score (`Cog`; `cognitiveComplexity` in `.metrics/crap.json`). Cyclomatic
+complexity counts paths, which tells you how many tests a member needs.
+Cognitive complexity measures how hard the member is to read. The table stays
+sorted by CRAP.
+
+```
+CRAP Report
+===========
+Function                       Namespace                             CC  Cog    Cov%     CRAP
+---------------------------------------------------------------------------------------------
+SingleIfMethod                 FixtureApp                             2    1   75.0%      2.1
+TrivialMethod                  FixtureApp                             1    0  100.0%      1.0
+```
+
+The scoring follows SonarSource's rule S3776 as sonar-dotnet implements it,
+so the numbers match SonarQube apart from a short list of deviations
+(ADR-0015). In short:
+
+- `if`, ternary `?:`, `switch`, switch expression, loops and `catch` add 1
+  plus the current nesting level, and raise the nesting level inside them.
+- `goto` adds 1 plus the nesting level, but does not raise it.
+- `else` and `else if` add a flat 1. An `else if` chain is scored as a flat
+  chain; an `if` inside an `else { }` block is scored as nested.
+- A run of the same boolean operator (`a && b && c`) adds 1; each change
+  between `&&` and `||` adds 1 more. `and` / `or` patterns follow the same
+  rule.
+- A member that calls itself adds 1 once.
+- Lambdas and anonymous methods raise the nesting level for their body; their
+  code counts toward the enclosing member.
+- A local function has its own row. Its score starts at the nesting level
+  where it is declared, plus 1. The enclosing member does not include its
+  code.
+
+C# 8+ conventions: a switch expression costs the same as a switch statement,
+no matter how many arms it has. `when` guards, `is` patterns and `not`
+patterns add nothing by themselves. `??`, `??=`, `?.` and `?[]` add nothing.
+
 ## Cognitive complexity gate
 
 `--cognitive-threshold [n]` turns crap4dotnet into a quality gate

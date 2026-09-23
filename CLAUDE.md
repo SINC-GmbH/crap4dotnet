@@ -16,7 +16,8 @@ Four modules, mirroring the reference tools' `complexity`/`coverage`/`crap`/`cor
 
 - `Crap4Dotnet.Complexity` — Roslyn-based (`Microsoft.CodeAnalysis.CSharp`).
   Walks syntax trees for methods, constructors, local functions, and
-  branching property accessors; counts cyclomatic complexity.
+  branching property accessors; counts cyclomatic complexity and, in a
+  separate walker, cognitive complexity.
 - `Crap4Dotnet.Coverage` — parses Cobertura XML (primary) or LCOV
   (`--lcov`) into per-line coverage, aggregated over a member's line range.
 - `Crap4Dotnet.Crap` — CRAP formula (`CC² × (1-cov)³ + CC`), sorting,
@@ -39,6 +40,16 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 - Test projects are excluded by `<PackageReference>` to a test SDK package
   (`Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`), not
   by naming convention.
+- Cognitive complexity (`Cog` column) follows sonar-dotnet's S3776
+  implementation where it differs from the SonarSource whitepaper; the rules
+  and the five known deviations are in ADR-0015. Change the ADR together
+  with the walker.
+- Local functions keep their own row for cognitive complexity too: the score
+  starts at the declared nesting depth + 1, and the enclosing member excludes
+  the local function's code (a deviation from sonar-dotnet).
+- `--cognitive-threshold [n]` is an opt-in gate (default 15, fails on
+  score > n, exit code 2) and an intended departure from the reference tools
+  (ADR-0014).
 - `.metrics/crap.json` is a full rebuild every run (not differential) and
   should be committed in projects that use this tool.
 
