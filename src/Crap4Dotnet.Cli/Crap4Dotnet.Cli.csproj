@@ -13,7 +13,7 @@
     <ToolCommandName>crap4dotnet</ToolCommandName>
     <PackageId>crap4dotnet</PackageId>
     <AssemblyName>crap4dotnet</AssemblyName>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
   </PropertyGroup>
 
 </Project>
