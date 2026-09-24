@@ -99,9 +99,12 @@ SingleIfMethod                 FixtureApp                             2    1   7
 TrivialMethod                  FixtureApp                             1    0  100.0%      1.0
 ```
 
-The scoring follows SonarSource's rule S3776 as sonar-dotnet implements it,
-so the numbers match SonarQube apart from a short list of deviations
-(ADR-0015). In short:
+The metric is defined in G. Ann Campbell's whitepaper
+[*Cognitive Complexity: a new way of measuring understandability*](https://www.sonarsource.com/docs/CognitiveComplexity.pdf)
+(SonarSource, v1.7, 2023). The scoring follows SonarSource's rule S3776 as
+sonar-dotnet implements it, so the numbers match SonarQube apart from a short
+list of deviations (ADR-0015). Where the whitepaper and sonar-dotnet differ,
+sonar-dotnet decides. In short:
 
 - `if`, ternary `?:`, `switch`, switch expression, loops and `catch` add 1
   plus the current nesting level, and raise the nesting level inside them.
@@ -122,9 +125,43 @@ C# 8+ conventions: a switch expression costs the same as a switch statement,
 no matter how many arms it has. `when` guards, `is` patterns and `not`
 patterns add nothing by themselves. `??`, `??=`, `?.` and `?[]` add nothing.
 
-How to read `CC`, `Cog`, `Cov%` and `CRAP` together, and which targets to
-use (for example in an agent loop), is described in
-[`docs/interpreting-scores.md`](docs/interpreting-scores.md).
+### Where the numbers come from
+
+- The whitepaper gives no threshold and cites no empirical study. It says
+  cyclomatic complexity measures how testable code is, and cognitive
+  complexity how readable it is. Its scores are meant for comparing members
+  with each other, not as a fixed limit.
+- 15 is SonarQube's default limit per function in C#, Java, Python and
+  JavaScript/TypeScript. It is a setting in the rule's code, and no published
+  reason is given for it.
+- The only independent study
+  ([Muñoz Barón, Wyrich, Wagner, ESEM 2020](https://arxiv.org/abs/2007.12520))
+  found that a higher cognitive complexity goes with longer reading time. It
+  gives no threshold, because almost none of the code it studied scored above
+  15. Its advice is to keep the score "as low as possible".
+- The CRAP limit of 30
+  ([Savoia](https://www.artima.com/weblogs/viewpost.jsp?thread=215899)) was
+  chosen from examples and opinions, not from data. Uncle Bob's crap4java
+  fails above 8.
+
+### What to aim for
+
+No published standard gives a target, so the following is a recommendation,
+not a standard:
+
+- Keep CRAP below 5 and add `--cognitive-threshold 5`, which fails any member
+  with a cognitive complexity of 6 or more.
+- CRAP below 5 already limits cyclomatic complexity to 4, but it still lets
+  deep nesting through: three nested `if`s score a cognitive complexity of 6.
+  A limit of 5 closes that gap, while two levels of nesting still pass.
+- Where CRAP stays below 5, a cognitive limit of 15 never fails, so it adds
+  nothing there. It stays useful for code bases without a CRAP limit.
+
+How to read `CC`, `Cog`, `Cov%` and `CRAP` together, and what to watch for in
+an agent loop, is described in
+[`docs/interpreting-scores.md`](docs/interpreting-scores.md). The sources
+behind this section are collected in
+[`docs/research/cognitive-complexity-and-crap-targets.md`](docs/research/cognitive-complexity-and-crap-targets.md).
 
 ## Cognitive complexity gate
 
