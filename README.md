@@ -122,6 +122,10 @@ C# 8+ conventions: a switch expression costs the same as a switch statement,
 no matter how many arms it has. `when` guards, `is` patterns and `not`
 patterns add nothing by themselves. `??`, `??=`, `?.` and `?[]` add nothing.
 
+How to read `CC`, `Cog`, `Cov%` and `CRAP` together, and which targets to
+use (for example in an agent loop), is described in
+[`docs/interpreting-scores.md`](docs/interpreting-scores.md).
+
 ## Cognitive complexity gate
 
 `--cognitive-threshold [n]` turns crap4dotnet into a quality gate
