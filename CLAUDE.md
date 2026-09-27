@@ -57,8 +57,9 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 
 ```bash
 dotnet test                 # run unit + end-to-end tests
-dotnet pack                 # package the tool
-dotnet tool run crap4dotnet # run against the current solution
+dotnet pack src/Crap4Dotnet.Cli -o nupkg # package the tool into nupkg/
+dotnet tool restore         # install it from nupkg/ (never from nuget.org, see nuget.config)
+dotnet tool run crap4dotnet # run the packed tool against the current solution
 ```
 
 ## Agent skills

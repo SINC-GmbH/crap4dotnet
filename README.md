@@ -10,9 +10,18 @@ CRAP = CC² × (1 - coverage)³ + CC
 
 ## Install
 
+crap4dotnet is not published on nuget.org. Build the package from this
+repo and install it from the local folder:
+
 ```bash
-dotnet tool install --global crap4dotnet
+dotnet pack src/Crap4Dotnet.Cli -o nupkg
+dotnet tool install --global crap4dotnet --add-source ./nupkg
 ```
+
+The package called `crap4dotnet` on nuget.org is a different project
+([7Factor/crap4dotnet](https://github.com/7Factor/crap4dotnet)).
+`dotnet tool install --global crap4dotnet` without `--add-source` installs
+that package, not this one.
 
 ## Usage
 
@@ -194,9 +203,15 @@ Exit codes:
 
 ```bash
 dotnet test                 # run unit + end-to-end tests
-dotnet pack                 # package the tool
+dotnet pack src/Crap4Dotnet.Cli -o nupkg # package the tool into nupkg/
+dotnet tool restore         # install the tool from nupkg/ (see .config/dotnet-tools.json)
 dotnet tool run crap4dotnet # run against the current solution
 ```
+
+`nuget.config` maps the package ID `crap4dotnet` to the local `nupkg/`
+folder only, so `dotnet tool restore` never picks up the unrelated
+nuget.org package. Run the `dotnet pack` command above before the first
+`dotnet tool restore`.
 
 See `CLAUDE.md` and `docs/design-decisions.md` for architecture and the
 design decisions behind complexity counting, identity/overload handling,

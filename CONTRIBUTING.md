@@ -9,10 +9,17 @@
 ```bash
 dotnet build                # build all projects
 dotnet test                 # run unit + end-to-end tests
-dotnet pack -o nupkg        # package the tool into nupkg/
+dotnet pack src/Crap4Dotnet.Cli -o nupkg # package the tool into nupkg/
+dotnet tool restore         # install the packed tool (see .config/dotnet-tools.json)
+dotnet tool run crap4dotnet # run the packed tool against the current solution
 ```
 
 All tests must pass before you open a pull request.
+
+`nuget.config` makes sure that the tool is restored only from the local
+`nupkg/` folder. An unrelated package with the same ID is on nuget.org.
+When you bump `<Version>` in `src/Crap4Dotnet.Cli/Crap4Dotnet.Cli.csproj`,
+also update the version in `.config/dotnet-tools.json`.
 
 ## Code layout
 
