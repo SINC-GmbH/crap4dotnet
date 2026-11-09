@@ -95,6 +95,40 @@ public class CrapGateTests
     }
 
     [Fact]
+    public void CrapGateActive_EndsStderrWithTheCountOfSkippedMembers()
+    {
+        var result = RunFixture(crapThreshold: 30);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.EndsWith("gate: skipped 1 member without coverage data" + Environment.NewLine, result.Stderr);
+    }
+
+    [Fact]
+    public void CrapGateOff_PrintsNoSkippedCount()
+    {
+        var result = RunFixture(crapThreshold: null);
+
+        Assert.DoesNotContain("skipped", result.Stderr);
+    }
+
+    [Fact]
+    public void CrapGateActive_NoMemberSkipped_PrintsNoSkippedCount()
+    {
+        var result = RunFixture(crapThreshold: 30, moduleFilters: "NoSuchModule");
+
+        Assert.DoesNotContain("skipped", result.Stderr);
+    }
+
+    [Fact]
+    public void MemberWithoutCoverage_ShowsNAInTableAndNullCoverageInJson()
+    {
+        var result = RunFixture(crapThreshold: 30);
+
+        Assert.Contains("N/A", result.Stdout);
+        Assert.Contains("\"coverage\": null", result.Json);
+    }
+
+    [Fact]
     public void BothGatesActive_ListsOffendersOfBoth_AndExitsTwo()
     {
         var result = RunFixture(crapThreshold: 2, cognitiveThreshold: 0);
