@@ -68,6 +68,10 @@ dotnet tool run crap4dotnet # run the packed tool against the current solution
 
 Local markdown under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
 
+### Triage labels
+
+Default vocabulary (needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix), recorded as `Status:` line in `.scratch/` issues. See `docs/agents/triage-labels.md`.
+
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.
