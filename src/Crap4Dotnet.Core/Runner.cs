@@ -235,7 +235,10 @@ public static class Runner
     private static void WriteReport(RunOptions options, IEnumerable<CrapEntry> entries, TextWriter stdout)
     {
         var scored = CrapCalculator.ScoreAndSort(entries);
-        stdout.Write(ReportFormatter.FormatTable(scored));
+        var displayed = scored
+            .Where(e => options.MinCrap is not { } min || e.Score is null || e.Score >= min)
+            .ToList();
+        stdout.Write(ReportFormatter.FormatTable(displayed));
 
         var metricsDirectory = Path.GetDirectoryName(options.MetricsOutputPath);
         if (!string.IsNullOrEmpty(metricsDirectory))
