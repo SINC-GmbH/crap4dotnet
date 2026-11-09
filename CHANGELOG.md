@@ -4,6 +4,31 @@ All notable changes to crap4dotnet are recorded in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Opt-in CRAP gate `--crap-threshold [n]` (default 30, ADR-0016). A member
+  with a CRAP score greater than `n` is listed on stderr with file and line,
+  and the exit code is 2. Without the flag, behavior and exit codes do not
+  change.
+- `--baseline <path>`: with `--crap-threshold`, only members that are new or
+  have a higher CRAP score than in an earlier `.metrics/crap.json` (and are
+  above the limit) fail the gate. Without `--crap-threshold` it is a usage
+  error.
+- `--output <path>` replaces the report path `.metrics/crap.json`.
+- `--min-crap <n>` hides entries with a CRAP score below `n` in the table
+  only; the report file and the gates see all entries.
+- `filePath` and `line` in every entry of `.metrics/crap.json`.
+- Summary line below the table: member count, and with `--crap-threshold`
+  the count above the limit and the offender count.
+- The CRAP gate skips members without coverage data and prints their count
+  on stderr. A non-test project with no entry in the coverage report is an
+  error (exit code 1).
+- README section on excluding code from coverage. `dotnet test` does not
+  load a `.runsettings` file by itself; pass it with `--settings` through
+  `--coverage-command`.
+
 ## 1.2.0 - 2026-09-24
 
 ### Added

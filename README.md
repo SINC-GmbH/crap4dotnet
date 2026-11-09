@@ -36,6 +36,10 @@ crap4dotnet [module-filter ...]
       --lcov <path>             Read LCOV instead of Cobertura.
       --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
       --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
+      --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
+      --baseline <path>         With --crap-threshold: fail only on members that are new or worse than in <path>.
+      --output <path>           Write the report to <path>. Default: .metrics/crap.json.
+      --min-crap <n>            Hide entries with a CRAP score below n in the table only (report file and gates see all entries).
 
   module-filter   optional project/namespace-name fragment(s) to restrict analysis
 ```
@@ -89,6 +93,14 @@ above 15, or above a limit you give):
 ```bash
 crap4dotnet --cognitive-threshold
 crap4dotnet --cognitive-threshold 10
+```
+
+Fail the build when a member's CRAP score is above 30 (or a limit you give),
+and let old code stay as it is with a baseline:
+
+```bash
+crap4dotnet --crap-threshold
+crap4dotnet --crap-threshold 30 --baseline .metrics/crap.json --output .metrics/crap.after.json
 ```
 
 ## Cognitive complexity
@@ -196,8 +208,88 @@ Exit codes:
 | Code | Meaning |
 |------|---------|
 | 0    | Report produced; gate passed or not enabled. |
-| 1    | Error (bad arguments, missing coverage, failed coverage command). |
-| 2    | Report produced, but at least one member is above the cognitive threshold. |
+| 1    | Error (bad arguments, missing or invalid baseline, missing coverage, project without coverage entry, failed coverage command). |
+| 2    | Report produced, but a gate has at least one offender: a member above the cognitive threshold, or above the CRAP threshold (and new or worse than the baseline, if one is given). |
+
+## CRAP gate and baseline
+
+`--crap-threshold [n]` is the same kind of gate for the CRAP score
+(ADR-0016). It is opt-in, `n` defaults to 30, and a member fails when its
+CRAP score is **greater than** `n`. The value is parsed like the value of
+`--cognitive-threshold`: an integer is the limit, no value or a following
+option means the default, any other value is a usage error, and a negative
+limit is rejected. The full report is written first. Then each offender is
+listed on stderr on a `gate:` line with its score, the limit, and its file
+and line. If both gates are on, the offenders of both are listed before the
+exit code is decided.
+
+With `--baseline <path>` the gate only fails for members that are new or
+have a higher CRAP score than in an earlier `.metrics/crap.json`, and whose
+score is above the limit. Old code that is above the limit may stay as it
+is, but may not get worse. Members are matched by identity key
+(namespace, type name and member name, ADR-0009). For overloads that share a
+key, the worst score per key is compared. Members that no longer exist are
+ignored. `--baseline` without `--crap-threshold` is a usage error, and a
+missing or invalid baseline file is an error (both exit code 1).
+
+A member without coverage data has no CRAP score. The CRAP gate skips it,
+the table shows `N/A`, the JSON has `coverage: null`, and stderr ends with
+`gate: skipped <n> members without coverage data`. A non-test project that
+has no entry at all in the coverage report is an error (exit code 1), so a
+failed coverage run cannot pass the gate.
+
+Each entry in `.metrics/crap.json` has `filePath` (relative to the solution
+root, with forward slashes) and `line` (start line), so overloads that share
+an identity key can be told apart.
+
+`--output <path>` replaces the report path, for example to write an "after"
+report next to a committed baseline. `--min-crap <n>` hides entries with a
+CRAP score below `n` in the table only; the report file and both gates
+always see all entries. Below the table, a summary line shows the member
+count. With `--crap-threshold` it also shows how many members are above the
+limit and how many are offenders:
+
+```
+Members: 42, above CRAP limit 30: 3, offenders: 1
+```
+
+### Excluding code from coverage
+
+Code that Coverlet leaves out of the coverage report has no coverage data,
+so the CRAP gate skips it and the count on stderr shows how many members
+were skipped. Use `[ExcludeFromCodeCoverage]`, or exclude by file or filter
+in a runsettings file, for example:
+
+```xml
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <ExcludeByFile>**/Generated/*.cs</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
+```
+
+`dotnet test --collect:"XPlat Code Coverage"` does **not** load a
+`.runsettings` file by itself. It was checked with .NET SDK 10.0 and
+`coverlet.collector` 6.0.4: a `.runsettings` file in the project folder had
+no effect, while `--settings <file>` and the MSBuild property
+`RunSettingsFilePath` both applied the exclusion. The default coverage
+command passes no settings, so pass the file with `--coverage-command`:
+
+```bash
+crap4dotnet --coverage-command "dotnet test --collect:'XPlat Code Coverage' --settings coverage.runsettings"
+```
+
+Alternatively, set `<RunSettingsFilePath>` in the test project or in
+`Directory.Build.props`, so every `dotnet test` run uses the file.
+
+An excluded member cannot be told apart from a member whose coverage was
+never collected, so review changes to the exclusion settings like code.
 
 ## Development
 

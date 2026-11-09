@@ -25,6 +25,10 @@ crap4dotnet [module-filter ...]
       --lcov <path>             Read LCOV instead of Cobertura.
       --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
       --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
+      --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
+      --baseline <path>         With --crap-threshold: fail only on members that are new or worse than in <path>.
+      --output <path>           Write the report to <path>. Default: .metrics/crap.json.
+      --min-crap <n>            Hide entries with a CRAP score below n in the table only (report file and gates see all entries).
 
 module-filter   optional project/namespace-name fragment(s) to restrict analysis
 ```
@@ -43,3 +47,5 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
   mental model.
 - `--cognitive-threshold` was added later by ADR-0014. It has no counterpart
   in crap4clj; it is an intended departure (an opt-in quality gate).
+- `--crap-threshold` and `--baseline` were added later by ADR-0016, and
+  `--output` and `--min-crap` with them. None has a counterpart in crap4clj.

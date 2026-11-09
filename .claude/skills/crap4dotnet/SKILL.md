@@ -1,6 +1,6 @@
 ---
 name: crap4dotnet
-description: "Calculates cyclomatic complexity, cognitive complexity and CRAP scores for C# methods, constructors, local functions, and branching properties by combining Roslyn-based complexity analysis with Cobertura/LCOV test coverage data, generating sorted reports that identify high-risk under-tested code. Use when the user asks for a CRAP report, cyclomatic or cognitive complexity analysis, a cognitive complexity gate, or code quality metrics on a .NET/C# project."
+description: "Calculates cyclomatic complexity, cognitive complexity and CRAP scores for C# methods, constructors, local functions, and branching properties by combining Roslyn-based complexity analysis with Cobertura/LCOV test coverage data, generating sorted reports that identify high-risk under-tested code. Use when the user asks for a CRAP report, cyclomatic or cognitive complexity analysis, a CRAP gate, a CRAP baseline ratchet, a cognitive complexity gate, or code quality metrics on a .NET/C# project."
 ---
 
 # crap4dotnet — CRAP Metric for .NET
@@ -53,6 +53,17 @@ crap4dotnet --coverage-command "dotnet test --collect:'XPlat Code Coverage' --fi
 crap4dotnet --cognitive-threshold
 crap4dotnet --cognitive-threshold 10
 
+# Fail (exit 2) if any member's CRAP score is above 30, or above n
+crap4dotnet --crap-threshold
+crap4dotnet --crap-threshold 15
+
+# CRAP gate with a baseline: only new or worse members fail. Write the new
+# report to another path so the committed baseline stays intact.
+crap4dotnet --crap-threshold 30 --baseline .metrics/crap.json --output .metrics/crap.after.json
+
+# Show only entries with CRAP >= 10 in the table (report file and gates see all)
+crap4dotnet --min-crap 10
+
 # Full option list
 crap4dotnet --help
 ```
@@ -78,6 +89,18 @@ SimpleMethod                   MyApp.Billing                          1    0  10
 
 `--cognitive-threshold [n]` (opt-in, default 15) fails the run when any reported row (after module filters) has `Cog` **greater than** `n`; equal passes. The table and `.metrics/crap.json` are still written, each offender is listed on stderr as a `gate:` line with score and `file:start-end`, and the exit code is **2**. Exit code 1 means a tool error (bad arguments, missing coverage). A non-integer value after the flag (e.g. `--cognitive-threshold Billing`) is a usage error, never a module filter; put module filters before the flag.
 
+### CRAP gate and baseline
+
+`--crap-threshold [n]` (opt-in, default 30, ADR-0016) fails the run when a member's CRAP score is **greater than** `n`. The full report is written first, each offender is listed on stderr as a `gate:` line with score, limit, file and line, and the exit code is **2**. If the cognitive gate is also on, offenders of both gates are listed. Exit code 1 is still a tool error.
+
+`--baseline <path>` (requires `--crap-threshold`, otherwise a usage error) compares with an earlier `.metrics/crap.json`. Only members that are new or have a higher CRAP score than in the baseline, and are above the limit, fail. Old code above the limit may stay but may not get worse. Members are matched by identity key; for overloads the worst score per key is compared. A missing or invalid baseline file is an error (exit code 1). Do not overwrite the baseline with the run you compare: use `--output` for the new report.
+
+Every entry in `.metrics/crap.json` has `filePath` (relative to the solution root) and `line`, so you can open an offender directly. `--min-crap <n>` only shortens the table. A summary line `Members: ...` follows the table.
+
+Members without coverage data have no CRAP score: the gate skips them, they show `N/A` / `coverage: null`, and stderr ends with `gate: skipped <n> members without coverage data`. A non-test project with no entry at all in the coverage report is an error (exit code 1).
+
+To exclude code from coverage, use `[ExcludeFromCodeCoverage]` or a Coverlet runsettings filter such as `ExcludeByFile`. `dotnet test` does not load a `.runsettings` file by itself, so pass it: `--coverage-command "dotnet test --collect:'XPlat Code Coverage' --settings coverage.runsettings"`, or set `RunSettingsFilePath` in the test project.
+
 `Cov%`/`CRAP` show `N/A` (not `0%`) when no coverage data could be matched to a method's line range — never mistake "unknown" for "untested".
 
 ## Interpreting Scores
@@ -100,7 +123,7 @@ For `Cog`, SonarQube's default limit is 15 per member; above that, the member is
 6. Computes cognitive complexity per row in a separate walker (ADR-0015): `if`/ternary/`switch`/switch expression/loops/`catch` add 1 + nesting, `goto` adds 1 + nesting, `else`/`else if` add 1, each run of the same `&&`/`||` (or `and`/`or` pattern) adds 1, recursion adds 1; lambdas raise nesting; `when`, `is`/`not` patterns, `??`, `?.` add 0
 7. Applies the CRAP formula: `CC² × (1 - cov)³ + CC`
 8. Sorts by CRAP score descending (N/A last) and prints the table + writes `.metrics/crap.json`
-9. If `--cognitive-threshold` is given, lists offenders on stderr and exits 2
+9. If `--cognitive-threshold` or `--crap-threshold` is given, lists offenders on stderr and exits 2
 
 Overloaded methods appear as separate rows sharing the same display name — identity is `Namespace + TypeName + MethodName`, with no parameter-signature disambiguation (matches crap4clj/crap4java/crap4go precedent).
 
