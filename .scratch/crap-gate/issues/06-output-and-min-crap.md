@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Without `--output` the report is written to `.metrics/crap.json` as before
-- [ ] With `--output <path>` the report is written to that path and the default file is not written
-- [ ] `--min-crap <n>` removes entries below n from the table
-- [ ] The written report contains all entries regardless of `--min-crap`
-- [ ] Gates give the same result with and without `--min-crap`
-- [ ] Entries without a CRAP score are not hidden by `--min-crap`
-- [ ] Parser cases for both options are covered
+- [x] Without `--output` the report is written to `.metrics/crap.json` as before
+- [x] With `--output <path>` the report is written to that path and the default file is not written
+- [x] `--min-crap <n>` removes entries below n from the table
+- [x] The written report contains all entries regardless of `--min-crap`
+- [x] Gates give the same result with and without `--min-crap`
+- [x] Entries without a CRAP score are not hidden by `--min-crap`
+- [x] Parser cases for both options are covered

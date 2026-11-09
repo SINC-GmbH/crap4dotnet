@@ -47,7 +47,9 @@ public static class ReportFormatter
                     entry.Complexity,
                     entry.CognitiveComplexity,
                     entry.Coverage,
-                    entry.Score))
+                    entry.Score,
+                    entry.FilePath,
+                    entry.Line))
                 .ToList());
 
         return JsonSerializer.Serialize(payload, JsonOptions);
@@ -67,5 +69,7 @@ public static class ReportFormatter
         [property: JsonPropertyName("complexity")] int Complexity,
         [property: JsonPropertyName("cognitiveComplexity")] int CognitiveComplexity,
         [property: JsonPropertyName("coverage")] double? Coverage,
-        [property: JsonPropertyName("crap")] double? Crap);
+        [property: JsonPropertyName("crap")] double? Crap,
+        [property: JsonPropertyName("filePath")] string FilePath,
+        [property: JsonPropertyName("line")] int Line);
 }
