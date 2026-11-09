@@ -8,7 +8,7 @@ public class BaselineTests
 
     // Fixture CRAP scores: SingleIfMethod, Overload (first) and
     // BranchingProperty 2.0625; TrivialMethod 1.0; second Overload has no score.
-    private static RunResult RunWithBaseline(int threshold, string? baselineContent)
+    private static RunResult RunWithBaseline(int threshold, string? baselineContent, string? coveragePath = null)
     {
         var directory = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
@@ -22,7 +22,7 @@ public class BaselineTests
         {
             ProjectPaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureApp/FixtureApp.csproj")],
             UseExistingCoverage = true,
-            CoveragePath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
+            CoveragePath = coveragePath ?? RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
             MetricsOutputPath = Path.Combine(directory, "after.json"),
             CrapThreshold = threshold,
             BaselinePath = path,
@@ -134,14 +134,52 @@ public class BaselineTests
     }
 
     [Fact]
-    public void BaselineEntryWithoutScore_IsIgnored()
+    public void BaselineEntryWithoutScore_TreatsCurrentScoreAboveLimitAsNew()
     {
-        // No score on the baseline side: no comparison is possible, so the
-        // member is not an offender.
         var result = RunWithBaseline(1, Baseline(
             Entry("SingleIfMethod", null), Entry("Overload", 2.0625), Entry("BranchingProperty", 2.0625), Entry("TrivialMethod", 1.0)));
 
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("SingleIfMethod has CRAP score", result.Stderr);
+        Assert.DoesNotContain("BranchingProperty has CRAP score", result.Stderr);
+    }
+
+    [Fact]
+    public void BaselineEntryWithoutScore_PassesWhenCurrentScoreIsUnderLimit()
+    {
+        var result = RunWithBaseline(3, Baseline(
+            Entry("SingleIfMethod", null), Entry("Overload", null), Entry("BranchingProperty", null), Entry("TrivialMethod", null)));
+
         Assert.Equal(0, result.ExitCode);
+    }
+
+    [Fact]
+    public void SiblingOverloadThatDidNotGetWorse_IsNotFlagged()
+    {
+        // First Overload is uncovered here (CRAP 2.0), second keeps 2.0625.
+        // Baseline worst for the key is 1.5, so only the worst overload offends.
+        var coverage = WriteCoverageWithUncoveredFirstOverload();
+        var result = RunWithBaseline(1, Baseline(
+            Entry("SingleIfMethod", 2.0625), Entry("BranchingProperty", 2.0625), Entry("TrivialMethod", 1.0),
+            Entry("Overload", 1.5)), coverage);
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Equal(1, CountOccurrences(result.Stderr, "Widget.Overload has CRAP score"));
+        Assert.Contains("Widget.Overload has CRAP score 2.06", result.Stderr);
+        Assert.Contains("offenders: 1", result.Stdout);
+    }
+
+    private static int CountOccurrences(string text, string value) =>
+        text.Split(value).Length - 1;
+
+    private static string WriteCoverageWithUncoveredFirstOverload()
+    {
+        var original = File.ReadAllText(RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"));
+        var path = Path.Combine(Path.GetTempPath(), $"crap-cov-{Guid.NewGuid():N}.xml");
+        File.WriteAllText(path, original.Replace(
+            "<!-- Overload(int value): intentionally no coverage data at all -> unresolvable/N/A -->",
+            "<line number=\"22\" hits=\"0\" branch=\"false\" />"));
+        return path;
     }
 
     [Fact]

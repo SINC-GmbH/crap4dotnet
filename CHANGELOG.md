@@ -14,7 +14,9 @@ project uses [Semantic Versioning](https://semver.org/).
   change.
 - `--baseline <path>`: with `--crap-threshold`, only members that are new or
   have a higher CRAP score than in an earlier `.metrics/crap.json` (and are
-  above the limit) fail the gate. Without `--crap-threshold` it is a usage
+  above the limit) fail the gate. Overloads share a key: only the worst
+  current entry per key is compared with the baseline worst. A baseline key
+  without a score counts as new. Without `--crap-threshold` it is a usage
   error.
 - `--output <path>` replaces the report path `.metrics/crap.json`.
 - `--min-crap <n>` hides entries with a CRAP score below `n` in the table
