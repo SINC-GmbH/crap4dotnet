@@ -17,6 +17,7 @@ public static class ArgumentParser
               --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
               --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
+              --baseline <path>         With --crap-threshold: fail only on members that are new or worse than in <path>.
               --output <path>           Write the report to <path>. Default: .metrics/crap.json.
               --min-crap <n>            Hide entries with a CRAP score below n in the table only (report file and gates see all entries).
 
@@ -35,6 +36,7 @@ public static class ArgumentParser
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
         ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeThreshold(c, "--cognitive-threshold", DefaultCognitiveThreshold),
         ["--crap-threshold"] = (o, c) => o.CrapThreshold = TakeThreshold(c, "--crap-threshold", DefaultCrapThreshold),
+        ["--baseline"] = (o, c) => o.BaselinePath = c.TakeNext("--baseline"),
         ["--output"] = (o, c) => o.MetricsOutputPath = c.TakeNext("--output"),
         ["--min-crap"] = (o, c) => o.MinCrap = TakeMinCrap(c),
     };
@@ -55,6 +57,7 @@ public static class ArgumentParser
             }
 
             ValidateCoverageFlags(options);
+            ValidateBaselineFlag(options);
         }
         catch (HelpRequestedException)
         {
@@ -145,6 +148,14 @@ public static class ArgumentParser
         }
     }
 
+    private static void ValidateBaselineFlag(MutableOptions options)
+    {
+        if (options.BaselinePath is not null && options.CrapThreshold is null)
+        {
+            throw new CliUsageException("--baseline requires --crap-threshold");
+        }
+    }
+
     private static bool BothCoverageSourcesGiven(MutableOptions options) =>
         options.CoveragePath is not null && options.LcovPath is not null;
 
@@ -165,6 +176,7 @@ public static class ArgumentParser
         CoverageCommand = options.CoverageCommand,
         CognitiveThreshold = options.CognitiveThreshold,
         CrapThreshold = options.CrapThreshold,
+        BaselinePath = options.BaselinePath,
         MinCrap = options.MinCrap,
         MetricsOutputPath = options.MetricsOutputPath,
     };
@@ -179,6 +191,7 @@ public static class ArgumentParser
         public bool UseExistingCoverage { get; set; }
         public int? CognitiveThreshold { get; set; }
         public int? CrapThreshold { get; set; }
+        public string? BaselinePath { get; set; }
         public double? MinCrap { get; set; }
         public string MetricsOutputPath { get; set; } = new RunOptions { UseExistingCoverage = false }.MetricsOutputPath;
         public List<string> ModuleFilters { get; } = [];
