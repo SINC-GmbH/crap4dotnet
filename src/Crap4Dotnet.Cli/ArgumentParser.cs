@@ -16,6 +16,8 @@ public static class ArgumentParser
               --lcov <path>             Read LCOV instead of Cobertura.
               --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
+              --output <path>           Write the report to <path>. Default: .metrics/crap.json.
+              --min-crap <n>            Hide entries with a CRAP score below n in the table only (report file and gates see all entries).
 
           module-filter   optional project/namespace-name fragment(s) to restrict analysis
         """;
@@ -31,6 +33,8 @@ public static class ArgumentParser
         ["--lcov"] = (o, c) => o.LcovPath = c.TakeNext("--lcov"),
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
         ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeCognitiveThreshold(c),
+        ["--output"] = (o, c) => o.MetricsOutputPath = c.TakeNext("--output"),
+        ["--min-crap"] = (o, c) => o.MinCrap = TakeMinCrap(c),
     };
 
     private const int DefaultCognitiveThreshold = 15;
@@ -101,6 +105,14 @@ public static class ArgumentParser
         return DefaultUnlessValueGiven(cursor.PeekNext());
     }
 
+    private static double TakeMinCrap(ArgCursor cursor)
+    {
+        var value = cursor.TakeNext("--min-crap");
+        return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var min) && min >= 0
+            ? min
+            : throw new CliUsageException("--min-crap expects a non-negative number");
+    }
+
     // A leading `-` is parsed so a negative value gets its own error; a
     // leading `+` is not an integer here.
     private static bool TryParseThreshold(string? next, out int threshold) =>
@@ -149,6 +161,8 @@ public static class ArgumentParser
         LcovPath = options.LcovPath,
         CoverageCommand = options.CoverageCommand,
         CognitiveThreshold = options.CognitiveThreshold,
+        MinCrap = options.MinCrap,
+        MetricsOutputPath = options.MetricsOutputPath,
     };
 
     private sealed class MutableOptions
@@ -160,6 +174,8 @@ public static class ArgumentParser
         public string? CoverageCommand { get; set; }
         public bool UseExistingCoverage { get; set; }
         public int? CognitiveThreshold { get; set; }
+        public double? MinCrap { get; set; }
+        public string MetricsOutputPath { get; set; } = new RunOptions { UseExistingCoverage = false }.MetricsOutputPath;
         public List<string> ModuleFilters { get; } = [];
     }
 

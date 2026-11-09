@@ -19,5 +19,8 @@ public sealed class RunOptions
     // Null turns the cognitive complexity gate off (ADR-0014).
     public int? CognitiveThreshold { get; init; }
 
+    // Hides table entries with a lower CRAP score; never affects the report file or the gates.
+    public double? MinCrap { get; init; }
+
     public string MetricsOutputPath { get; init; } = Path.Combine(".metrics", "crap.json");
 }
