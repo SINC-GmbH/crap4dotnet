@@ -30,7 +30,25 @@ public static class Runner
         var offenderCount = CheckCognitiveGate(options.CognitiveThreshold, entries, stderr) +
                             CheckCrapGate(options.CrapThreshold, entries, stderr);
 
+        ReportSkippedMembers(options.CrapThreshold, entries, stderr);
+
         return offenderCount > 0 ? 2 : 0;
+    }
+
+    // Members without coverage are skipped by the CRAP gate (ADR-0016); the
+    // count keeps coverage exclusions visible.
+    private static void ReportSkippedMembers(int? crapThreshold, IEnumerable<LocatedEntry> entries, TextWriter stderr)
+    {
+        if (crapThreshold is null)
+        {
+            return;
+        }
+
+        var skipped = entries.Count(e => e.Entry.Coverage is null);
+        if (skipped > 0)
+        {
+            stderr.WriteLine($"gate: skipped {skipped} {(skipped == 1 ? "member" : "members")} without coverage data");
+        }
     }
 
     // A report entry plus the analyzed member and its file, which the
