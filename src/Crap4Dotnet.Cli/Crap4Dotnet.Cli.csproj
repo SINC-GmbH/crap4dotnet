@@ -14,6 +14,11 @@
     <PackageId>crap4dotnet</PackageId>
     <AssemblyName>crap4dotnet</AssemblyName>
     <Version>1.3.0</Version>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
 </Project>
