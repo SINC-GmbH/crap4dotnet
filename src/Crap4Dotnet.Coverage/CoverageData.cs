@@ -9,6 +9,8 @@ public sealed class CoverageData
         _hitsByFile = hitsByFile;
     }
 
+    public bool HasFile(string fileName) => FindLineHits(fileName) is not null;
+
     public double? GetRangeCoverage(string fileName, int startLine, int endLine)
     {
         var lineHits = FindLineHits(fileName);

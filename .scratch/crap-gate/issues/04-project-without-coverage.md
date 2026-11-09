@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] A non-test project with zero coverage entries ends the run with exit code 1
 - [ ] The message names the project and says that no coverage data was found for it
