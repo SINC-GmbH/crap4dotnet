@@ -223,7 +223,7 @@ public static class Runner
             stderr.WriteLine($"warning: no coverage data for {Identity(member)} {Location(member, relativePath)}");
         }
 
-        return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null);
+        return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null, relativePath, member.StartLine);
     }
 
     private static string Identity(Complexity.ScoreableMember member) =>
