@@ -243,6 +243,36 @@ public class ArgumentParserTests
     }
 
     [Fact]
+    public void Baseline_NotGiven_IsNull()
+    {
+        Assert.Null(ArgumentParser.Parse([]).Options!.BaselinePath);
+    }
+
+    [Fact]
+    public void Baseline_WithCrapThreshold_IsParsed()
+    {
+        var result = ArgumentParser.Parse(["--crap-threshold", "20", "--baseline", "old.json"]);
+
+        Assert.Equal("old.json", result.Options!.BaselinePath);
+    }
+
+    [Fact]
+    public void Baseline_WithoutCrapThreshold_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--baseline", "old.json"]);
+
+        Assert.Equal("--baseline requires --crap-threshold", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void Baseline_WithoutValue_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--crap-threshold", "--baseline"]);
+
+        Assert.Equal("missing value for option '--baseline'", result.ErrorMessage);
+    }
+
+    [Fact]
     public void Output_And_MinCrap_NotGiven_UseDefaults()
     {
         var options = ArgumentParser.Parse([]).Options!;

@@ -22,6 +22,9 @@ public sealed class RunOptions
     // Null turns the CRAP gate off (ADR-0016).
     public int? CrapThreshold { get; init; }
 
+    // An earlier crap.json; with the CRAP gate, only new or worse members offend (ADR-0016).
+    public string? BaselinePath { get; init; }
+
     // Hides table entries with a lower CRAP score; never affects the report file or the gates.
     public double? MinCrap { get; init; }
 

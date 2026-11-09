@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Crap4Dotnet.Coverage;
 using Crap4Dotnet.Crap;
 
@@ -8,6 +9,12 @@ public static class Runner
 {
     public static int Run(RunOptions options, TextWriter stdout, TextWriter stderr, ITestCommandRunner? testCommandRunner = null)
     {
+        var baselineLoad = LoadBaseline(options.BaselinePath, stderr);
+        if (baselineLoad.ExitCode is { } baselineExitCode)
+        {
+            return baselineExitCode;
+        }
+
         var solutionPath = ResolveSolutionPath(options);
         var projectPaths = ResolveProjectPaths(options, solutionPath);
 
@@ -24,7 +31,7 @@ public static class Runner
         }
 
         var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
-        var crapOffenders = FindCrapOffenders(options.CrapThreshold, entries);
+        var crapOffenders = FindCrapOffenders(options.CrapThreshold, entries, baselineLoad.Scores);
         WriteReport(options, entries.Select(e => e.Entry), stdout, BuildSummary(options, entries, crapOffenders));
 
         // Both gates report before the exit code is decided (ADR-0016).
@@ -82,13 +89,78 @@ public static class Runner
             : new TableSummary(entries.Count);
 
     // Opt-in gate (ADR-0016): members without coverage have no score and are skipped.
-    private static List<(LocatedEntry Located, double? Score)> FindCrapOffenders(int? threshold, IEnumerable<LocatedEntry> entries) =>
-        threshold is not { } limit
-            ? []
+    // With a baseline (ADR-0016), an entry only offends when it is new or worse.
+    private static List<(LocatedEntry Located, double? Score)> FindCrapOffenders(
+        int? threshold, IEnumerable<LocatedEntry> entries, IReadOnlyDictionary<string, double?>? baseline)
+    {
+        if (threshold is not { } limit)
+        {
+            return [];
+        }
+
+        var worstPerKey = baseline is null
+            ? null
             : entries
-                .Select(e => (Located: e, Score: CrapScore(e.Entry)))
-                .Where(e => e.Score > limit)
-                .ToList();
+                .Where(e => CrapScore(e.Entry) is not null)
+                .GroupBy(e => IdentityKey(e.Entry))
+                .ToDictionary(g => g.Key, g => g.Max(e => CrapScore(e.Entry)!.Value));
+
+        return entries
+            .Select(e => (Located: e, Score: CrapScore(e.Entry)))
+            .Where(e => e.Score > limit && (baseline is null || IsNewOrWorse(IdentityKey(e.Located.Entry), worstPerKey![IdentityKey(e.Located.Entry)], baseline)))
+            .ToList();
+    }
+
+    private static bool IsNewOrWorse(string key, double worstScore, IReadOnlyDictionary<string, double?> baseline) =>
+        !baseline.TryGetValue(key, out var baselineScore) || worstScore > baselineScore;
+
+    private static string IdentityKey(CrapEntry entry) => $"{entry.Namespace}.{entry.TypeName}.{entry.Name}";
+
+    private static double? WorseOf(double? a, double? b) =>
+        a is null ? b : b is null ? a : Math.Max(a.Value, b.Value);
+
+    private readonly record struct BaselineLoad(IReadOnlyDictionary<string, double?>? Scores, int? ExitCode);
+
+    // Worst CRAP score per identity key; a key with no score at all maps to
+    // null, which no current score can exceed, so it is ignored.
+    private static BaselineLoad LoadBaseline(string? path, TextWriter stderr)
+    {
+        if (path is null)
+        {
+            return new BaselineLoad(null, null);
+        }
+
+        string content;
+        try
+        {
+            content = File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            stderr.WriteLine($"error: cannot read baseline {path}: {ex.Message}");
+            return new BaselineLoad(null, 1);
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(content);
+            var scores = new Dictionary<string, double?>();
+            foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())
+            {
+                var key = $"{entry.GetProperty("namespace").GetString()}.{entry.GetProperty("typeName").GetString()}.{entry.GetProperty("name").GetString()}";
+                var crap = entry.GetProperty("crap");
+                double? score = crap.ValueKind == JsonValueKind.Number ? crap.GetDouble() : null;
+                scores[key] = WorseOf(scores.GetValueOrDefault(key), score);
+            }
+
+            return new BaselineLoad(scores, null);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            stderr.WriteLine($"error: invalid baseline {path}: {ex.Message}");
+            return new BaselineLoad(null, 1);
+        }
+    }
 
     private static int ReportCrapOffenders(int? threshold, IReadOnlyList<(LocatedEntry Located, double? Score)> offenders, TextWriter stderr)
     {
