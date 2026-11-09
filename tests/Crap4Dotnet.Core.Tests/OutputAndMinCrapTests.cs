@@ -51,6 +51,14 @@ public class OutputAndMinCrapTests
     }
 
     [Fact]
+    public void MinCrap_SummaryStillCountsHiddenMembers()
+    {
+        var filtered = RunFixture(minCrap: 1000);
+
+        Assert.Equal("Members: 5", filtered.Stdout.TrimEnd().Split('\n').Last().Trim());
+    }
+
+    [Fact]
     public void MinCrap_DoesNotChangeGateResult()
     {
         var unfiltered = RunFixture(minCrap: null, cognitiveThreshold: 0);

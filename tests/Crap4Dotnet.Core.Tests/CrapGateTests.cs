@@ -114,4 +114,22 @@ public class CrapGateTests
 
     private static int CountOccurrences(string text, string needle) =>
         text.Split(needle).Length - 1;
+
+    [Fact]
+    public void Table_EndsWithMemberCount_WithoutGateCounts_WhenGateIsOff()
+    {
+        var result = RunFixture(crapThreshold: null);
+
+        var summary = result.Stdout.TrimEnd().Split('\n').Last().Trim();
+        Assert.Equal("Members: 5", summary);
+    }
+
+    [Fact]
+    public void Table_SummaryShowsAboveLimitAndOffenderCounts_WhenGateIsOn()
+    {
+        var result = RunFixture(crapThreshold: 1);
+
+        var summary = result.Stdout.TrimEnd().Split('\n').Last().Trim();
+        Assert.Equal("Members: 5, above CRAP limit 1: 3, offenders: 3", summary);
+    }
 }

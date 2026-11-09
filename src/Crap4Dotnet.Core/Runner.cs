@@ -24,11 +24,12 @@ public static class Runner
         }
 
         var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
-        WriteReport(options, entries.Select(e => e.Entry), stdout);
+        var crapOffenders = FindCrapOffenders(options.CrapThreshold, entries);
+        WriteReport(options, entries.Select(e => e.Entry), stdout, BuildSummary(options, entries, crapOffenders));
 
         // Both gates report before the exit code is decided (ADR-0016).
         var offenderCount = CheckCognitiveGate(options.CognitiveThreshold, entries, stderr) +
-                            CheckCrapGate(options.CrapThreshold, entries, stderr);
+                            ReportCrapOffenders(options.CrapThreshold, crapOffenders, stderr);
 
         return offenderCount > 0 ? 2 : 0;
     }
@@ -57,23 +58,26 @@ public static class Runner
         return offenders.Count;
     }
 
+    private static TableSummary BuildSummary(RunOptions options, IReadOnlyList<LocatedEntry> entries, IReadOnlyList<(LocatedEntry Located, double? Score)> crapOffenders) =>
+        options.CrapThreshold is { } limit
+            ? new TableSummary(entries.Count, limit, entries.Count(e => CrapScore(e.Entry) > limit), crapOffenders.Count)
+            : new TableSummary(entries.Count);
+
     // Opt-in gate (ADR-0016): members without coverage have no score and are skipped.
-    private static int CheckCrapGate(int? threshold, IEnumerable<LocatedEntry> entries, TextWriter stderr)
+    private static List<(LocatedEntry Located, double? Score)> FindCrapOffenders(int? threshold, IEnumerable<LocatedEntry> entries) =>
+        threshold is not { } limit
+            ? []
+            : entries
+                .Select(e => (Located: e, Score: CrapScore(e.Entry)))
+                .Where(e => e.Score > limit)
+                .ToList();
+
+    private static int ReportCrapOffenders(int? threshold, IReadOnlyList<(LocatedEntry Located, double? Score)> offenders, TextWriter stderr)
     {
-        if (threshold is not { } limit)
-        {
-            return 0;
-        }
-
-        var offenders = entries
-            .Select(e => (Located: e, Score: CrapScore(e.Entry)))
-            .Where(e => e.Score > limit)
-            .ToList();
-
         foreach (var (offender, score) in offenders)
         {
             var member = offender.Member;
-            stderr.WriteLine($"gate: {Identity(member)} has CRAP score {score!.Value.ToString("F2", CultureInfo.InvariantCulture)}, above threshold {limit} {Location(member, offender.RelativePath)}");
+            stderr.WriteLine($"gate: {Identity(member)} has CRAP score {score!.Value.ToString("F2", CultureInfo.InvariantCulture)}, above threshold {threshold} {Location(member, offender.RelativePath)}");
         }
 
         return offenders.Count;
@@ -292,13 +296,13 @@ public static class Runner
     private static string Location(Complexity.ScoreableMember member, string relativePath) =>
         $"({relativePath}:{member.StartLine}-{member.EndLine})";
 
-    private static void WriteReport(RunOptions options, IEnumerable<CrapEntry> entries, TextWriter stdout)
+    private static void WriteReport(RunOptions options, IEnumerable<CrapEntry> entries, TextWriter stdout, TableSummary summary)
     {
         var scored = CrapCalculator.ScoreAndSort(entries);
         var displayed = scored
             .Where(e => options.MinCrap is not { } min || e.Score is null || e.Score >= min)
             .ToList();
-        stdout.Write(ReportFormatter.FormatTable(displayed));
+        stdout.Write(ReportFormatter.FormatTable(displayed, summary));
 
         var metricsDirectory = Path.GetDirectoryName(options.MetricsOutputPath);
         if (!string.IsNullOrEmpty(metricsDirectory))
