@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06, 07
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] README and help text list all four new flags and the exit codes (1 tool error, 2 gate failed)
 - [ ] ADR-0012's option list includes the new flags
