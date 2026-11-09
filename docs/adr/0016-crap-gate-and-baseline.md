@@ -27,7 +27,12 @@ Options considered:
 ```
     --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
     --baseline <path>         With --crap-threshold: fail only on members that are new or worse than in <path>.
+    --output <path>           Write the JSON report to <path> instead of .metrics/crap.json.
+    --min-crap <n>            Show only members with CRAP score >= n in the table. Members without a score stay visible.
 ```
+
+- `--output` changes only where the JSON report is written. `--min-crap`
+  filters only the table; the JSON report and the gate always use all members.
 
 - Same mechanics as ADR-0014: opt-in, optional value without guessing,
   strictly greater than, full report written before the gate runs, offenders
@@ -41,13 +46,16 @@ Options considered:
   project can also exclude by file or filter in its runsettings.
 - **Project without any coverage entry.** A non-test project with no entry
   in the coverage report is an error (exit code 1, not 2), so a broken
-  coverage run cannot turn the gate green.
+  coverage run cannot turn the gate green. The check also applies when the
+  coverage report is supplied (existing or custom coverage file).
 - **Baseline match.** The baseline is an earlier `.metrics/crap.json`.
   Entries are matched by identity key (ADR-0009). Overloads share a key, so
-  the worst CRAP score per key is compared. A worse overload that is not the
-  worst of its key stays invisible; this is accepted.
-- **Baseline offender.** An entry offends if it is new or its score is
-  higher than in the baseline, and its score is above the threshold.
+  the worst CRAP score per key is compared: the baseline worst against the
+  current worst. A key whose baseline entries have no score is treated as new.
+- **Baseline offender.** Per key, only the worst current entry can offend.
+  It offends if its score is above the threshold and the key is new or the
+  score is higher than the baseline worst. A sibling overload that is not the
+  worst of its key is never reported; this is accepted.
   `--baseline` without `--crap-threshold` is a usage error (exit code 1).
 
 ## Consequences

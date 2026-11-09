@@ -40,8 +40,10 @@ public static class Runner
 
         ReportSkippedMembers(options.CrapThreshold, entries, stderr);
 
-        return offenderCount > 0 ? 2 : 0;
+        return GateExitCode(offenderCount);
     }
+
+    private static int GateExitCode(int offenderCount) => offenderCount > 0 ? 2 : 0;
 
     // Members without coverage are skipped by the CRAP gate (ADR-0016); the
     // count keeps coverage exclusions visible.
@@ -89,7 +91,8 @@ public static class Runner
             : new TableSummary(entries.Count);
 
     // Opt-in gate (ADR-0016): members without coverage have no score and are skipped.
-    // With a baseline (ADR-0016), an entry only offends when it is new or worse.
+    // With a baseline, only the worst entry per identity key can offend, and only
+    // when the key is new or that entry is worse than the baseline worst.
     private static List<(LocatedEntry Located, double? Score)> FindCrapOffenders(
         int? threshold, IEnumerable<LocatedEntry> entries, IReadOnlyDictionary<string, double?>? baseline)
     {
@@ -98,23 +101,29 @@ public static class Runner
             return [];
         }
 
-        var worstPerKey = baseline is null
-            ? null
-            : entries
-                .Where(e => CrapScore(e.Entry) is not null)
-                .GroupBy(e => IdentityKey(e.Entry))
-                .ToDictionary(g => g.Key, g => g.Max(e => CrapScore(e.Entry)!.Value));
-
-        return entries
+        var scored = entries
             .Select(e => (Located: e, Score: CrapScore(e.Entry)))
-            .Where(e => e.Score > limit && (baseline is null || IsNewOrWorse(IdentityKey(e.Located.Entry), worstPerKey![IdentityKey(e.Located.Entry)], baseline)))
+            .Where(e => e.Score is not null)
             .ToList();
+        var candidates = baseline is null ? scored : WorseThanBaseline(WorstPerKey(scored), baseline);
+
+        return candidates.Where(e => e.Score > limit).ToList();
     }
 
-    private static bool IsNewOrWorse(string key, double worstScore, IReadOnlyDictionary<string, double?> baseline) =>
-        !baseline.TryGetValue(key, out var baselineScore) || worstScore > baselineScore;
+    private static IEnumerable<(LocatedEntry Located, double? Score)> WorstPerKey(
+        IEnumerable<(LocatedEntry Located, double? Score)> scored) =>
+        scored
+            .GroupBy(e => IdentityKey(e.Located.Entry.Namespace, e.Located.Entry.TypeName, e.Located.Entry.Name))
+            .Select(g => g.MaxBy(e => e.Score));
 
-    private static string IdentityKey(CrapEntry entry) => $"{entry.Namespace}.{entry.TypeName}.{entry.Name}";
+    // A key is new when the baseline lacks it or holds no score for it.
+    private static IEnumerable<(LocatedEntry Located, double? Score)> WorseThanBaseline(
+        IEnumerable<(LocatedEntry Located, double? Score)> worst, IReadOnlyDictionary<string, double?> baseline) =>
+        worst.Where(e =>
+            baseline.GetValueOrDefault(IdentityKey(e.Located.Entry.Namespace, e.Located.Entry.TypeName, e.Located.Entry.Name)) is not { } baselineScore
+            || e.Score > baselineScore);
+
+    private static string IdentityKey(string? ns, string? typeName, string? name) => $"{ns}.{typeName}.{name}";
 
     private static double? WorseOf(double? a, double? b) =>
         a is null ? b : b is null ? a : Math.Max(a.Value, b.Value);
@@ -122,7 +131,7 @@ public static class Runner
     private readonly record struct BaselineLoad(IReadOnlyDictionary<string, double?>? Scores, int? ExitCode);
 
     // Worst CRAP score per identity key; a key with no score at all maps to
-    // null, which no current score can exceed, so it is ignored.
+    // null and is treated like a new key.
     private static BaselineLoad LoadBaseline(string? path, TextWriter stderr)
     {
         if (path is null)
@@ -130,36 +139,38 @@ public static class Runner
             return new BaselineLoad(null, null);
         }
 
-        string content;
         try
         {
-            content = File.ReadAllText(path);
+            return new BaselineLoad(ParseBaseline(File.ReadAllText(path)), null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             stderr.WriteLine($"error: cannot read baseline {path}: {ex.Message}");
-            return new BaselineLoad(null, 1);
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(content);
-            var scores = new Dictionary<string, double?>();
-            foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())
-            {
-                var key = $"{entry.GetProperty("namespace").GetString()}.{entry.GetProperty("typeName").GetString()}.{entry.GetProperty("name").GetString()}";
-                var crap = entry.GetProperty("crap");
-                double? score = crap.ValueKind == JsonValueKind.Number ? crap.GetDouble() : null;
-                scores[key] = WorseOf(scores.GetValueOrDefault(key), score);
-            }
-
-            return new BaselineLoad(scores, null);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
         {
             stderr.WriteLine($"error: invalid baseline {path}: {ex.Message}");
-            return new BaselineLoad(null, 1);
         }
+
+        return new BaselineLoad(null, 1);
+    }
+
+    private static Dictionary<string, double?> ParseBaseline(string content)
+    {
+        using var document = JsonDocument.Parse(content);
+        var scores = new Dictionary<string, double?>();
+        foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())
+        {
+            var key = IdentityKey(
+                entry.GetProperty("namespace").GetString(),
+                entry.GetProperty("typeName").GetString(),
+                entry.GetProperty("name").GetString());
+            var crap = entry.GetProperty("crap");
+            double? score = crap.ValueKind == JsonValueKind.Number ? crap.GetDouble() : null;
+            scores[key] = WorseOf(scores.GetValueOrDefault(key), score);
+        }
+
+        return scores;
     }
 
     private static int ReportCrapOffenders(int? threshold, IReadOnlyList<(LocatedEntry Located, double? Score)> offenders, TextWriter stderr)
