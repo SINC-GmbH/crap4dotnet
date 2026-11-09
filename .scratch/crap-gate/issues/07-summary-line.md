@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (CRAP gate)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The table ends with a summary line with the member count
 - [ ] With `--crap-threshold` the line also shows the count above the limit and the offender count

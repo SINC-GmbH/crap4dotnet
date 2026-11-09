@@ -5,9 +5,12 @@ using System.Text.Json.Serialization;
 
 namespace Crap4Dotnet.Crap;
 
+// Counts cover all members, also those hidden from the table by --min-crap.
+public sealed record TableSummary(int MemberCount, int? CrapThreshold = null, int AboveLimitCount = 0, int OffenderCount = 0);
+
 public static class ReportFormatter
 {
-    public static string FormatTable(IReadOnlyList<CrapEntry> entries)
+    public static string FormatTable(IReadOnlyList<CrapEntry> entries, TableSummary? summary = null)
     {
         var header = $"{"Function",-30} {"Namespace",-35} {"CC",4} {"Cog",4} {"Cov%",7} {"CRAP",8}";
         var separator = new string('-', header.Length);
@@ -23,8 +26,18 @@ public static class ReportFormatter
             builder.AppendLine($"{entry.Name,-30} {entry.Namespace,-35} {entry.Complexity,4} {entry.CognitiveComplexity,4} {FormatCoverage(entry.Coverage),7} {FormatScore(entry.Score),8}");
         }
 
+        if (summary is not null)
+        {
+            builder.AppendLine(FormatSummary(summary));
+        }
+
         return builder.ToString();
     }
+
+    private static string FormatSummary(TableSummary summary) =>
+        summary.CrapThreshold is { } limit
+            ? $"Members: {summary.MemberCount}, above CRAP limit {limit}: {summary.AboveLimitCount}, offenders: {summary.OffenderCount}"
+            : $"Members: {summary.MemberCount}";
 
     private static string FormatCoverage(double? coverage) =>
         coverage is { } cov
