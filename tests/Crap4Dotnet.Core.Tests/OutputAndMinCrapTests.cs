@@ -64,7 +64,7 @@ public class OutputAndMinCrapTests
     public void MinCrap_KeepsEntriesWithoutCrapScore()
     {
         var coberturaWithoutCoverage = Path.Combine(Path.GetTempPath(), $"cov-{Guid.NewGuid():N}.xml");
-        File.WriteAllText(coberturaWithoutCoverage, "<coverage><packages /></coverage>");
+        File.WriteAllText(coberturaWithoutCoverage, "<coverage><packages><package name=\"FixtureApp\"><classes><class name=\"FixtureApp.Widget\" filename=\"FixtureApp/Widget.cs\"><lines><line number=\"1\" hits=\"1\" branch=\"false\" /></lines></class></classes></package></packages></coverage>");
         var metricsPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json");
         var options = new RunOptions
         {

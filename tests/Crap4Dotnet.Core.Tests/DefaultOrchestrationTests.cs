@@ -1,5 +1,6 @@
 namespace Crap4Dotnet.Core.Tests;
 
+[Collection("TestResults")]
 public class DefaultOrchestrationTests
 {
     private static string SolutionPath => RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureSolution.sln");

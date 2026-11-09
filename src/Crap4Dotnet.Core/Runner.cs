@@ -17,6 +17,12 @@ public static class Runner
             return exitCode;
         }
 
+        if (FindProjectWithoutCoverage(solutionPath, projectPaths, coverageResolution.CoverageData!) is { } uncovered)
+        {
+            stderr.WriteLine($"error: no coverage data found for project {uncovered}");
+            return 1;
+        }
+
         var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
         WriteReport(options, entries.Select(e => e.Entry), stdout);
 
@@ -180,6 +186,30 @@ public static class Runner
         }
 
         return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);
+    }
+
+    // A non-test project with no coverage entry for any of its files means
+    // the coverage run is broken (ADR-0016); test projects are already
+    // excluded from projectPaths.
+    private static string? FindProjectWithoutCoverage(string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData)
+    {
+        foreach (var projectPath in projectPaths)
+        {
+            var projectDirectory = Path.GetDirectoryName(projectPath)!;
+            var rootDirectory = solutionPath is not null
+                ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
+                : Path.GetDirectoryName(projectDirectory)!;
+
+            var hasCoverage = EnumerateSourceFiles(projectDirectory).Any(file =>
+                coverageData.HasFile(Path.GetRelativePath(rootDirectory, file).Replace(Path.DirectorySeparatorChar, '/')));
+
+            if (!hasCoverage)
+            {
+                return Path.GetFileNameWithoutExtension(projectPath);
+            }
+        }
+
+        return null;
     }
 
     private static List<LocatedEntry> BuildEntries(
