@@ -19,5 +19,8 @@ public sealed class RunOptions
     // Null turns the cognitive complexity gate off (ADR-0014).
     public int? CognitiveThreshold { get; init; }
 
+    // Null turns the CRAP gate off (ADR-0016).
+    public int? CrapThreshold { get; init; }
+
     public string MetricsOutputPath { get; init; } = Path.Combine(".metrics", "crap.json");
 }

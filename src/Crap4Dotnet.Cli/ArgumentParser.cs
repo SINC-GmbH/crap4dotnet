@@ -16,6 +16,7 @@ public static class ArgumentParser
               --lcov <path>             Read LCOV instead of Cobertura.
               --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
+              --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
 
           module-filter   optional project/namespace-name fragment(s) to restrict analysis
         """;
@@ -30,10 +31,12 @@ public static class ArgumentParser
         ["--coverage-path"] = (o, c) => o.CoveragePath = c.TakeNext("--coverage-path"),
         ["--lcov"] = (o, c) => o.LcovPath = c.TakeNext("--lcov"),
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
-        ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeCognitiveThreshold(c),
+        ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeThreshold(c, "--cognitive-threshold", DefaultCognitiveThreshold),
+        ["--crap-threshold"] = (o, c) => o.CrapThreshold = TakeThreshold(c, "--crap-threshold", DefaultCrapThreshold),
     };
 
     private const int DefaultCognitiveThreshold = 15;
+    private const int DefaultCrapThreshold = 30;
 
     public static ParseResult Parse(string[] args)
     {
@@ -87,18 +90,18 @@ public static class ArgumentParser
         options.ModuleFilters.Add(arg);
     }
 
-    // The only flag with an optional value (ADR-0014): an integer after it is
+    // Flags with an optional value (ADR-0014, ADR-0016): an integer after it is
     // the threshold; nothing, or another option, means the default. Anything
     // else is an error, never a module filter.
-    private static int TakeCognitiveThreshold(ArgCursor cursor)
+    private static int TakeThreshold(ArgCursor cursor, string flag, int defaultValue)
     {
         if (TryParseThreshold(cursor.PeekNext(), out var threshold))
         {
             cursor.Index++;
-            return RequireNonNegative(threshold);
+            return RequireNonNegative(threshold, flag);
         }
 
-        return DefaultUnlessValueGiven(cursor.PeekNext());
+        return DefaultUnlessValueGiven(cursor.PeekNext(), flag, defaultValue);
     }
 
     // A leading `-` is parsed so a negative value gets its own error; a
@@ -107,15 +110,15 @@ public static class ArgumentParser
         int.TryParse(next, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out threshold) &&
         !next!.StartsWith('+');
 
-    private static int RequireNonNegative(int threshold) =>
+    private static int RequireNonNegative(int threshold, string flag) =>
         threshold >= 0
             ? threshold
-            : throw new CliUsageException("--cognitive-threshold must be a non-negative integer");
+            : throw new CliUsageException($"{flag} must be a non-negative integer");
 
-    private static int DefaultUnlessValueGiven(string? next) =>
+    private static int DefaultUnlessValueGiven(string? next, string flag, int defaultValue) =>
         next is null || next.StartsWith('-')
-            ? DefaultCognitiveThreshold
-            : throw new CliUsageException("--cognitive-threshold expects an integer");
+            ? defaultValue
+            : throw new CliUsageException($"{flag} expects an integer");
 
     private static void ValidateCoverageFlags(MutableOptions options)
     {
@@ -149,6 +152,7 @@ public static class ArgumentParser
         LcovPath = options.LcovPath,
         CoverageCommand = options.CoverageCommand,
         CognitiveThreshold = options.CognitiveThreshold,
+        CrapThreshold = options.CrapThreshold,
     };
 
     private sealed class MutableOptions
@@ -160,6 +164,7 @@ public static class ArgumentParser
         public string? CoverageCommand { get; set; }
         public bool UseExistingCoverage { get; set; }
         public int? CognitiveThreshold { get; set; }
+        public int? CrapThreshold { get; set; }
         public List<string> ModuleFilters { get; } = [];
     }
 

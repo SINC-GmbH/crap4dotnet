@@ -1,3 +1,4 @@
+using System.Globalization;
 using Crap4Dotnet.Coverage;
 using Crap4Dotnet.Crap;
 
@@ -19,7 +20,11 @@ public static class Runner
         var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
         WriteReport(options, entries.Select(e => e.Entry), stdout);
 
-        return CheckCognitiveGate(options.CognitiveThreshold, entries, stderr);
+        // Both gates report before the exit code is decided (ADR-0016).
+        var offenderCount = CheckCognitiveGate(options.CognitiveThreshold, entries, stderr) +
+                            CheckCrapGate(options.CrapThreshold, entries, stderr);
+
+        return offenderCount > 0 ? 2 : 0;
     }
 
     // A report entry plus the analyzed member and its file, which the
@@ -43,8 +48,33 @@ public static class Runner
             stderr.WriteLine($"gate: {Identity(member)} has cognitive complexity {member.CognitiveComplexityScore}, above threshold {limit} {Location(member, offender.RelativePath)}");
         }
 
-        return offenders.Count > 0 ? 2 : 0;
+        return offenders.Count;
     }
+
+    // Opt-in gate (ADR-0016): members without coverage have no score and are skipped.
+    private static int CheckCrapGate(int? threshold, IEnumerable<LocatedEntry> entries, TextWriter stderr)
+    {
+        if (threshold is not { } limit)
+        {
+            return 0;
+        }
+
+        var offenders = entries
+            .Select(e => (Located: e, Score: CrapScore(e.Entry)))
+            .Where(e => e.Score > limit)
+            .ToList();
+
+        foreach (var (offender, score) in offenders)
+        {
+            var member = offender.Member;
+            stderr.WriteLine($"gate: {Identity(member)} has CRAP score {score!.Value.ToString("F2", CultureInfo.InvariantCulture)}, above threshold {limit} {Location(member, offender.RelativePath)}");
+        }
+
+        return offenders.Count;
+    }
+
+    private static double? CrapScore(CrapEntry entry) =>
+        entry.Coverage is { } coverage ? CrapCalculator.ComputeScore(entry.Complexity, coverage) : null;
 
     private static string? ResolveSolutionPath(RunOptions options)
     {

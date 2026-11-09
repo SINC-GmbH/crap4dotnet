@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] No gate flag: exit code and output are unchanged
 - [ ] Bare flag at the end or before another option uses 30

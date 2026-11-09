@@ -198,4 +198,47 @@ public class ArgumentParserTests
         Assert.Equal(["Billing", "Orders"], result.Options!.ModuleFilters);
         Assert.Equal(10, result.Options.CognitiveThreshold);
     }
+
+    [Fact]
+    public void CrapThreshold_NotGiven_IsNull()
+    {
+        Assert.Null(ArgumentParser.Parse([]).Options!.CrapThreshold);
+    }
+
+    [Fact]
+    public void CrapThreshold_BareAtEnd_Defaults30()
+    {
+        Assert.Equal(30, ArgumentParser.Parse(["--crap-threshold"]).Options!.CrapThreshold);
+    }
+
+    [Fact]
+    public void CrapThreshold_BareBeforeAnotherOption_Defaults30()
+    {
+        var result = ArgumentParser.Parse(["--crap-threshold", "--use-existing-coverage"]);
+
+        Assert.Equal(30, result.Options!.CrapThreshold);
+        Assert.True(result.Options.UseExistingCoverage);
+    }
+
+    [Fact]
+    public void CrapThreshold_WithInteger_IsParsed()
+    {
+        Assert.Equal(12, ArgumentParser.Parse(["--crap-threshold", "12"]).Options!.CrapThreshold);
+    }
+
+    [Fact]
+    public void CrapThreshold_WithNonInteger_ReturnsError_NotAModuleFilter()
+    {
+        var result = ArgumentParser.Parse(["--crap-threshold", "Billing"]);
+
+        Assert.Equal("--crap-threshold expects an integer", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void CrapThreshold_Negative_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--crap-threshold", "-3"]);
+
+        Assert.Equal("--crap-threshold must be a non-negative integer", result.ErrorMessage);
+    }
 }
