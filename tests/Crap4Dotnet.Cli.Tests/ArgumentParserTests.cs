@@ -241,4 +241,65 @@ public class ArgumentParserTests
 
         Assert.Equal("--crap-threshold must be a non-negative integer", result.ErrorMessage);
     }
+
+    [Fact]
+    public void Output_And_MinCrap_NotGiven_UseDefaults()
+    {
+        var options = ArgumentParser.Parse([]).Options!;
+
+        Assert.Equal(Path.Combine(".metrics", "crap.json"), options.MetricsOutputPath);
+        Assert.Null(options.MinCrap);
+    }
+
+    [Fact]
+    public void Output_WithPath_ReplacesReportPath()
+    {
+        var result = ArgumentParser.Parse(["--output", "after.json"]);
+
+        Assert.Equal("after.json", result.Options!.MetricsOutputPath);
+    }
+
+    [Fact]
+    public void Output_WithoutValue_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--output"]);
+
+        Assert.Equal("missing value for option '--output'", result.ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("30", 30)]
+    [InlineData("2.5", 2.5)]
+    public void MinCrap_WithNumber_IsParsed(string value, double expected)
+    {
+        var result = ArgumentParser.Parse(["--min-crap", value]);
+
+        Assert.Equal(expected, result.Options!.MinCrap);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-1")]
+    public void MinCrap_WithInvalidValue_ReturnsError(string value)
+    {
+        var result = ArgumentParser.Parse(["--min-crap", value]);
+
+        Assert.Equal("--min-crap expects a non-negative number", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void MinCrap_WithoutValue_ReturnsError()
+    {
+        var result = ArgumentParser.Parse(["--min-crap"]);
+
+        Assert.Equal("missing value for option '--min-crap'", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void HelpText_ListsOutputAndMinCrap()
+    {
+        Assert.Contains("--output <path>", ArgumentParser.HelpText);
+        Assert.Contains("--min-crap <n>", ArgumentParser.HelpText);
+    }
 }

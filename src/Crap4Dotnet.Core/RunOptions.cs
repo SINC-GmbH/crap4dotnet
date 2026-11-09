@@ -22,5 +22,8 @@ public sealed class RunOptions
     // Null turns the CRAP gate off (ADR-0016).
     public int? CrapThreshold { get; init; }
 
+    // Hides table entries with a lower CRAP score; never affects the report file or the gates.
+    public double? MinCrap { get; init; }
+
     public string MetricsOutputPath { get; init; } = Path.Combine(".metrics", "crap.json");
 }

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Each JSON entry has `filePath` and `line`
 - [ ] `filePath` is relative to the solution root and uses forward slashes on every platform

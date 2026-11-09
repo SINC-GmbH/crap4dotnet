@@ -7,4 +7,6 @@ public sealed record CrapEntry(
     int Complexity,
     int CognitiveComplexity,
     double? Coverage,
-    double? Score);
+    double? Score,
+    string FilePath,
+    int Line);

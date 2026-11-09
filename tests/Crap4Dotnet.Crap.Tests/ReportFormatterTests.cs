@@ -6,8 +6,8 @@ public class ReportFormatterTests
 {
     private static readonly IReadOnlyList<CrapEntry> Entries =
     [
-        new CrapEntry("High", "Sample", "Widget", 4, 7, 0.0, 20.0),
-        new CrapEntry("Unresolvable", "Sample", "Widget", 3, 2, null, null),
+        new CrapEntry("High", "Sample", "Widget", 4, 7, 0.0, 20.0, "src/Widget.cs", 12),
+        new CrapEntry("Unresolvable", "Sample", "Widget", 3, 2, null, null, "src/Widget.cs", 30),
     ];
 
     [Fact]
