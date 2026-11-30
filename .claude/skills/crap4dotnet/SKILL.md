@@ -12,14 +12,14 @@ Computes the **CRAP** (Change Risk Anti-Pattern) score for every method, constru
 Install as a global `dotnet` tool:
 
 ```bash
-dotnet tool install --global crap4dotnet
+dotnet tool install --global SINC.Crap4Dotnet
 ```
 
 Or as a local tool (pinned per-repo via a tool manifest):
 
 ```bash
 dotnet new tool-manifest   # if the repo doesn't have one yet
-dotnet tool install crap4dotnet
+dotnet tool install SINC.Crap4Dotnet
 ```
 
 No project-file changes are required beyond the test SDK packages your projects already reference — crap4dotnet auto-excludes any project whose `.csproj` references `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, or `MSTest.TestFramework`.

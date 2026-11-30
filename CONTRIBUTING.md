@@ -16,8 +16,8 @@ dotnet tool run crap4dotnet # run the packed tool against the current solution
 
 All tests must pass before you open a pull request.
 
-`nuget.config` makes sure that the tool is restored only from the local
-`nupkg/` folder. An unrelated package with the same ID is on nuget.org.
+`nuget.config` makes sure that the tool (package ID `SINC.Crap4Dotnet`) is
+restored only from the local `nupkg/` folder.
 When you bump `<Version>` in `src/Crap4Dotnet.Cli/Crap4Dotnet.Cli.csproj`,
 also update the version in `.config/dotnet-tools.json`.
 

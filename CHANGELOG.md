@@ -4,6 +4,16 @@ All notable changes to crap4dotnet are recorded in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- The NuGet package ID is now `SINC.Crap4Dotnet` (ADR-0017), because
+  `crap4dotnet` belongs to another project on nuget.org. The command name
+  `crap4dotnet` is unchanged. Install with
+  `dotnet tool install SINC.Crap4Dotnet`. In a tool manifest, replace the
+  `crap4dotnet` entry with `sinc.crap4dotnet`.
+
 ## 1.3.1 - 2026-11-30
 
 ### Added
