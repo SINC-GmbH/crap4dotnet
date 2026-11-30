@@ -326,3 +326,15 @@ a precedent:
 - <https://github.com/unclebob/crap4clj>
 - <https://github.com/unclebob/crap4java>
 - <https://github.com/unclebob/crap4go>
+
+## Acknowledgements
+
+This project was inspired by Robert C. Martin's CRAP tools
+([crap4clj](https://github.com/unclebob/crap4clj),
+[crap4java](https://github.com/unclebob/crap4java),
+[crap4go](https://github.com/unclebob/crap4go)). It follows their design, but
+contains no code from them.
+
+## License
+
+[MIT](LICENSE)
