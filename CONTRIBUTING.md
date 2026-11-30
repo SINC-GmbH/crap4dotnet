@@ -39,24 +39,18 @@ Test inputs (sample source files and coverage reports) are in
 
 ## Rules for changes
 
-- **Write a test first.** A bug fix starts with a test that shows the bug.
-  A new scoring rule starts with a test that pins the expected score.
-- **Keep every function below a CRAP score of 5.** Run the tool against its
-  own solution before you open a pull request:
-
-  ```bash
-  dotnet run --project src/Crap4Dotnet.Cli --
-  ```
-
-  This runs the tests with coverage, prints the report sorted worst-first,
-  and writes `.metrics/crap.json`.
-
-  If your change pushes a function to 5 or above, split it or add tests.
+- **Follow [CODING_GUIDELINES.md](CODING_GUIDELINES.md).** It covers
+  test-first work and the CRAP score limit.
 - **Update `CHANGELOG.md`.** Add your change under an `Unreleased` heading,
   in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
   The project uses [Semantic Versioning](https://semver.org/).
-- **Write commit messages in the imperative mood**, for example
-  "Add recursion increment to cognitive complexity".
+- **Write commit messages in the
+  [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+  format**: `type(scope): description`, with the description in the
+  imperative mood. Use `feat`, `fix`, `docs`, `test`, `refactor`, `perf`,
+  `build`, `ci` or `chore` as the type. Mark a breaking change with `!`
+  after the type or scope. For example:
+  `feat(complexity): add recursion increment to cognitive complexity`.
 
 ## Architecture Decision Records (ADRs)
 
@@ -123,7 +117,33 @@ Larger features are planned as markdown files under
 
 ## Pull requests
 
-- Branch from `main` and open the pull request against `main`.
+- Fork the repository, create a branch from `main` in your fork, and open
+  the pull request against `main`.
 - Keep a pull request to one topic.
 - Code owners (see `.github/CODEOWNERS`) are asked for review
   automatically.
+
+## AI-assisted contributions
+
+You may use AI tools. The rules in this file and in
+[CODING_GUIDELINES.md](CODING_GUIDELINES.md) apply to AI-written code in the
+same way.
+
+- **A person owns the pull request.** An agent may open a pull request or an
+  issue, but the person who started it is the author. The author must
+  understand the change and be able to explain it in review.
+- **Discussions are for people.** Review comments, replies and discussions
+  must come from a person, not from an agent.
+- **Say that you used AI.** Name the tool in the pull request description.
+- **Check the result.** Run the tests and the CRAP report yourself. Check that
+  every claim in the pull request description is true against the code.
+- **Do not paste code of unknown origin.** You must be able to license your
+  contribution under the [MIT license](LICENSE). Do not copy code from the
+  reference tools (crap4clj, crap4java, crap4go).
+- **Agents read `CLAUDE.md`.** It holds the project rules for AI agents. Keep
+  it in line with this file.
+
+## Code of conduct
+
+Everyone who takes part in this project must follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).

@@ -53,6 +53,15 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 - `.metrics/crap.json` is a full rebuild every run (not differential) and
   should be committed in projects that use this tool.
 
+## Conventions
+
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+  `type(scope): description`, imperative mood. Details in `CONTRIBUTING.md`.
+- Coding rules (test first, CRAP < 5 per function) are in `CODING_GUIDELINES.md`.
+- AI-assisted contributions: see the section in `CONTRIBUTING.md`. You may
+  open pull requests and issues. Do not write comments or take part in
+  discussions: people do that.
+
 ## Commands
 
 ```bash

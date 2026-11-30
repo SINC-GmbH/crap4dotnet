@@ -4,6 +4,20 @@ All notable changes to crap4dotnet are recorded in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- MIT license (`LICENSE`), also declared in the NuGet package metadata.
+- `CODE_OF_CONDUCT.md` (Contributor Covenant 3.0) and `CODING_GUIDELINES.md`.
+- Section on AI-assisted contributions in `CONTRIBUTING.md`.
+- README sections for acknowledgements and license.
+
+### Changed
+
+- Commit messages follow Conventional Commits. Contributions come from a fork
+  with pull requests against `main`.
+
 ## 1.3.0 - 2026-11-09
 
 ### Added

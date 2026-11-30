@@ -305,6 +305,10 @@ folder only, so `dotnet tool restore` never picks up the unrelated
 nuget.org package. Run the `dotnet pack` command above before the first
 `dotnet tool restore`.
 
+To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CODING_GUIDELINES.md](CODING_GUIDELINES.md). All participants follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
 See `CLAUDE.md` and `docs/design-decisions.md` for architecture and the
 design decisions behind complexity counting, identity/overload handling,
 and coverage parsing.
