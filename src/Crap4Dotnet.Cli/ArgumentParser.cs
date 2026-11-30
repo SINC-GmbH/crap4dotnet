@@ -12,7 +12,7 @@ public static class ArgumentParser
           -p, --project <path>          Path to a .csproj. May be repeated.
           -s, --solution <path>         Path to a .sln. Default: discover one in cwd.
               --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
-              --coverage-path <path>    Cobertura XML to read. Default: newest **/TestResults/**/coverage.cobertura.xml.
+              --coverage-path <path>    Cobertura XML to read. Default: all **/TestResults/**/coverage.cobertura.xml, merged.
               --lcov <path>             Read LCOV instead of Cobertura.
               --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
