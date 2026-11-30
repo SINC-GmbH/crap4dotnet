@@ -1,18 +1,18 @@
 # crap4dotnet
 
-.NET port of Robert C. Martin's CRAP (Change Risk Anti-Pattern) tools
-(crap4clj, crap4java, crap4go). Combines cyclomatic complexity with test
+.NET tool inspired by Robert C. Martin's CRAP (Change Risk Anti-Pattern)
+tools (crap4clj, crap4java, crap4go). Combines cyclomatic complexity with test
 coverage to flag methods that are both complex and under-tested.
 
 Full design record: `docs/design-decisions.md` (Q&A that produced this
 project's decisions, with the reasoning behind each). Read it before
 proposing changes to complexity counting, identity/overload handling, or
-coverage parsing — several choices intentionally match precedent set by the
-reference tools rather than being the "obvious" .NET-idiomatic choice.
+coverage parsing — several choices are deliberate and differ from the
+"obvious" .NET-idiomatic choice. Each ADR gives the reasoning.
 
 ## Architecture
 
-Four modules, mirroring the reference tools' `complexity`/`coverage`/`crap`/`core` split:
+Four modules, split into `complexity`/`coverage`/`crap`/`core`:
 
 - `Crap4Dotnet.Complexity` — Roslyn-based (`Microsoft.CodeAnalysis.CSharp`).
   Walks syntax trees for methods, constructors, local functions, and
@@ -32,8 +32,8 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 
 - Identity key for report entries: `Namespace + TypeName + MethodName` —
   **no parameter-signature disambiguation**. Overloads intentionally appear
-  as separate rows with the same label. This matches crap4clj/crap4java/
-  crap4go precedent; do not "improve" this without discussing it first.
+  as separate rows with the same label (ADR-0009). Do not "improve" this
+  without discussing it first.
 - `??` (null-coalescing) does **not** count as a decision point.
 - Lambda bodies count toward their enclosing member's complexity; local
   functions get their own report entry.
@@ -48,8 +48,7 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
   starts at the declared nesting depth + 1, and the enclosing member excludes
   the local function's code (a deviation from sonar-dotnet).
 - `--cognitive-threshold [n]` is an opt-in gate (default 15, fails on
-  score > n, exit code 2) and an intended departure from the reference tools
-  (ADR-0014).
+  score > n, exit code 2), see ADR-0014.
 - `.metrics/crap.json` is a full rebuild every run (not differential) and
   should be committed in projects that use this tool.
 

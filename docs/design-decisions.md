@@ -17,3 +17,7 @@ Read the relevant ADR before changing any of this behavior.
 - [ADR-0011](adr/0011-test-project-exclusion-by-package-reference.md) — Test project exclusion by PackageReference
 - [ADR-0012](adr/0012-cli-surface.md) — CLI surface
 - [ADR-0013](adr/0013-tool-naming-and-target-framework.md) — Tool naming and target framework (`net10.0`)
+- [ADR-0014](adr/0014-opt-in-cognitive-complexity-gate.md) — Opt-in quality gate on cognitive complexity
+- [ADR-0015](adr/0015-cognitive-complexity-rules.md) — Cognitive complexity rules (sonar-dotnet S3776)
+- [ADR-0016](adr/0016-crap-gate-and-baseline.md) — Opt-in CRAP gate and baseline ratchet
+- [ADR-0017](adr/0017-package-id-sinc-crap4dotnet.md) — NuGet package ID `SINC.Crap4Dotnet`

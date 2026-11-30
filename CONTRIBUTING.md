@@ -65,18 +65,17 @@ important for:
 - coverage parsing (ADR-0002),
 - test-project exclusion (ADR-0011).
 
-Several decisions deliberately follow the reference tools (crap4clj,
-crap4java, crap4go) instead of the most idiomatic .NET choice. For example,
-overloads appear as separate rows with the same label, and `??` does not
-count as a decision point. Do not "fix" these without discussion.
+Several decisions are deliberate and differ from the most idiomatic .NET
+choice. For example, overloads appear as separate rows with the same label
+(ADR-0009), and `??` does not count as a decision point (ADR-0008). Do not
+"fix" these without discussion.
 
 ### When to write an ADR
 
 Write a new ADR when your change:
 
 - changes how a score is calculated,
-- changes the CLI surface or an exit code,
-- departs from the behavior of the reference tools, or
+- changes the CLI surface or an exit code, or
 - reverses or replaces an existing ADR.
 
 If your change contradicts an existing ADR, say so in the pull request, and
@@ -138,8 +137,9 @@ same way.
 - **Check the result.** Run the tests and the CRAP report yourself. Check that
   every claim in the pull request description is true against the code.
 - **Do not paste code of unknown origin.** You must be able to license your
-  contribution under the [MIT license](LICENSE). Do not copy code from the
-  reference tools (crap4clj, crap4java, crap4go).
+  contribution under the [MIT license](LICENSE). Do not copy code from other
+  CRAP tools such as crap4clj, crap4java or crap4go: they have no open-source
+  license.
 - **Agents read `CLAUDE.md`.** It holds the project rules for AI agents. Keep
   it in line with this file.
 

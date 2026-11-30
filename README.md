@@ -1,8 +1,9 @@
 # crap4dotnet
 
-A .NET port of Robert C. Martin's CRAP (Change Risk Anti-Pattern) tools
-(crap4clj, crap4java, crap4go). Combines cyclomatic complexity with test
-coverage to flag methods that are both complex and under-tested:
+A .NET tool for the CRAP (Change Risk Anti-Pattern) metric, inspired by
+Robert C. Martin's crap4clj, crap4java and crap4go. Combines cyclomatic
+complexity with test coverage to flag methods that are both complex and
+under-tested:
 
 ```
 CRAP = CC² × (1 - coverage)³ + CC
@@ -323,24 +324,15 @@ and coverage parsing.
 crap4dotnet reports without re-deriving the CLI surface or CRAP-score
 bands from scratch each session.
 
-## Reference tools
-
-Every design decision in `docs/adr/` was cross-checked against Robert C.
-Martin's reference implementations, not from memory. Consult these
-directly whenever an ADR's reasoning is unclear or a new C# construct needs
-a precedent:
-
-- <https://github.com/unclebob/crap4clj>
-- <https://github.com/unclebob/crap4java>
-- <https://github.com/unclebob/crap4go>
-
 ## Acknowledgements
 
-This project was inspired by Robert C. Martin's CRAP tools
+crap4dotnet started from Robert C. Martin's CRAP tools
 ([crap4clj](https://github.com/unclebob/crap4clj),
 [crap4java](https://github.com/unclebob/crap4java),
-[crap4go](https://github.com/unclebob/crap4go)). It follows their design, but
-contains no code from them.
+[crap4go](https://github.com/unclebob/crap4go)) and contains no code from
+them. It has since gone its own way, for example with cognitive complexity
+and more command-line options. Where a design choice still matches those
+tools on purpose, the ADRs in `docs/adr/` say so.
 
 ## License
 
