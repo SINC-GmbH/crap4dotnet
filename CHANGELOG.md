@@ -6,6 +6,12 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- GitHub Actions workflow (`build.yml`): builds and tests every push and pull
+  request, and publishes to nuget.org on `v*` tags through trusted
+  publishing.
+
 ### Changed
 
 - The NuGet package ID is now `SINC.Crap4Dotnet` (ADR-0017), because
