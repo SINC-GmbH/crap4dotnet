@@ -16,10 +16,14 @@ internal sealed class FixtureCopy : IDisposable
         }
         catch
         {
-            // A constructor that throws gets no Dispose call.
-            if (Directory.Exists(Root))
+            // A constructor that throws gets no Dispose call. Cleanup is best effort,
+            // so that the copy error is the one that surfaces.
+            try
             {
                 Directory.Delete(Root, recursive: true);
+            }
+            catch (IOException)
+            {
             }
 
             throw;
