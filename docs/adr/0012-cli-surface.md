@@ -19,7 +19,7 @@ crap4dotnet [module-filter ...]
 
   -h, --help
   -p, --project <path>          Path to a .csproj. May be repeated.
-  -s, --solution <path>         Path to a .sln. Default: discover one in cwd.
+  -s, --solution <path>         Path to a .sln or .slnx. Default: discover one in cwd.
       --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
       --coverage-path <path>    Cobertura XML (or --lcov) to read. Default: all **/TestResults/**/coverage.cobertura.xml, merged.
       --lcov <path>             Read LCOV instead of Cobertura.
@@ -49,3 +49,5 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
   in crap4clj; it is an intended departure (an opt-in quality gate).
 - `--crap-threshold` and `--baseline` were added later by ADR-0016, and
   `--output` and `--min-crap` with them. None has a counterpart in crap4clj.
+- `--solution` accepts the XML solution format `.slnx` as well (ADR-0006).
+- The default command that `--coverage-command` replaces is described in ADR-0005; the help output is the current text.

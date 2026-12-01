@@ -203,7 +203,7 @@ public static class Runner
 
         if (solutionPath is not null)
         {
-            projectPaths.AddRange(SolutionParser.GetProjectPaths(solutionPath));
+            projectPaths.AddRange(SolutionParser.For(solutionPath).GetProjectPaths(solutionPath));
         }
 
         return projectPaths
@@ -252,7 +252,7 @@ public static class Runner
         var searchRoot = ResolveCoverageRoot(solutionPath);
         DeleteStaleCoverageOutput(searchRoot);
 
-        var command = options.CoverageCommand ?? "dotnet test --collect:\"XPlat Code Coverage\"";
+        var command = SelectCoverageCommand(options, solutionPath);
         var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
 
         // A non-zero exit code alone doesn't mean coverage collection failed:
@@ -278,6 +278,18 @@ public static class Runner
 
         return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);
     }
+
+    /// <summary>A custom command runs in the shell exactly as typed; quoting is the caller's job.</summary>
+    private static TestCommand SelectCoverageCommand(RunOptions options, string? solutionPath) =>
+        options.CoverageCommand is { } customCommand ? TestCommand.Shell(customCommand) : DefaultCoverageCommand(solutionPath);
+
+    /// <summary>
+    /// Names the solution: <c>dotnet test</c> fails without one next to both a .sln and a .slnx (ADR-0005).
+    /// </summary>
+    internal static TestCommand DefaultCoverageCommand(string? solutionPath) =>
+        solutionPath is not null
+            ? TestCommand.Dotnet("test", Path.GetFileName(solutionPath), "--collect:XPlat Code Coverage")
+            : TestCommand.Dotnet("test", "--collect:XPlat Code Coverage");
 
     private static CoverageResolution DiscoverExistingCoverage(string? solutionPath, TextWriter stderr)
     {
@@ -426,10 +438,30 @@ public static class Runner
             ns.Contains(filter, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>The only .sln or .slnx, or the .slnx of a same-named pair; otherwise null.</summary>
     internal static string? DiscoverSolution(string directory)
     {
-        var solutionFiles = Directory.GetFiles(directory, "*.sln");
-        return solutionFiles.Length == 1 ? solutionFiles[0] : null;
+        var solutionFiles = Directory.GetFiles(directory)
+            .Where(path => IsSolutionExtension(Path.GetExtension(path)))
+            .ToList();
+
+        return solutionFiles.Count switch
+        {
+            1 => solutionFiles[0],
+            2 => MigratedSlnx(solutionFiles),
+            _ => null,
+        };
+    }
+
+    private static bool IsSolutionExtension(string extension) =>
+        extension.Equals(".sln", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".slnx", StringComparison.OrdinalIgnoreCase);
+
+    private static string? MigratedSlnx(List<string> solutionFiles)
+    {
+        var slnxFiles = solutionFiles.Where(path => Path.GetExtension(path).Equals(".slnx", StringComparison.OrdinalIgnoreCase)).ToList();
+        var sameName = solutionFiles.Select(Path.GetFileNameWithoutExtension).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
+        return sameName && slnxFiles.Count == 1 ? slnxFiles[0] : null;
     }
 
     private static void DeleteStaleCoverageOutput(string searchRoot)

@@ -34,3 +34,21 @@ crap4clj's own escape hatches.
   `ensure-coverage-success!` in crap4clj's core.
 - `--use-existing-coverage` and `--coverage-command` must both be supported
   in the CLI (ADR-0012) for projects with non-standard coverage pipelines.
+
+## Amendment: the default command names the solution and runs without a shell
+
+`dotnet test` without a solution fails in a folder that holds both a `.sln`
+and a `.slnx`, which `dotnet sln migrate` leaves behind. The default
+command therefore names the solution crap4dotnet analyzes:
+`dotnet test <solution> --collect:"XPlat Code Coverage"`. With only
+`--project`, there is no solution to name, and `dotnet test` runs without
+one in the current directory.
+
+The default command starts `dotnet` directly, with each argument passed
+separately, so no shell parses solution names with spaces or characters
+such as `&` or `$`. A custom `--coverage-command` is handed to the shell
+(`cmd /s /c` on Windows, `/bin/sh -c` elsewhere) exactly as typed; quoting
+it for that shell is the caller's job. On Windows the command line is no
+longer escaped through `ProcessStartInfo.ArgumentList`, which turned its
+quotes into `\"` and broke commands such as
+`dotnet test --collect:"XPlat Code Coverage"`.

@@ -5,7 +5,10 @@ internal sealed class FakeTestCommandRunner : ITestCommandRunner
     private readonly int _exitCode;
     private readonly Action<string>? _onRun;
 
-    public string? LastCommand { get; private set; }
+    // The command as text, for custom commands and messages.
+    public string? LastCommand => LastTestCommand?.ToString();
+
+    public TestCommand? LastTestCommand { get; private set; }
 
     public string? LastWorkingDirectory { get; private set; }
 
@@ -15,9 +18,9 @@ internal sealed class FakeTestCommandRunner : ITestCommandRunner
         _onRun = onRun;
     }
 
-    public int Run(string command, string workingDirectory)
+    public int Run(TestCommand command, string workingDirectory)
     {
-        LastCommand = command;
+        LastTestCommand = command;
         LastWorkingDirectory = workingDirectory;
         _onRun?.Invoke(workingDirectory);
         return _exitCode;

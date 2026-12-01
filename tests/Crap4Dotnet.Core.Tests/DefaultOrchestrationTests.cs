@@ -27,6 +27,18 @@ public sealed class DefaultOrchestrationTests : IDisposable
         return runDirectory;
     }
 
+    // The fake writes no report, so the run fails after the command; only the command matters here.
+    [Fact]
+    public void Run_WithoutCoverageCommand_NamesTheSolutionInTheDefaultCommand()
+    {
+        var runner = new FakeTestCommandRunner();
+
+        Runner.Run(Options(useExistingCoverage: false), TextWriter.Null, TextWriter.Null, runner);
+
+        Assert.Null(runner.LastTestCommand!.ShellCommand);
+        Assert.Equal(["test", "FixtureSolution.sln", "--collect:XPlat Code Coverage"], runner.LastTestCommand.DotnetArguments);
+    }
+
     [Fact]
     public void Run_ByDefault_InvokesConfiguredCommandAndUsesDiscoveredCoverage()
     {
@@ -36,7 +48,7 @@ public sealed class DefaultOrchestrationTests : IDisposable
         var exitCode = Runner.Run(Options(useExistingCoverage: false, coverageCommand: "custom test command"), stdout, TextWriter.Null, runner);
 
         Assert.Equal(0, exitCode);
-        Assert.Equal("custom test command", runner.LastCommand);
+        Assert.Equal("custom test command", runner.LastTestCommand!.ShellCommand);
         Assert.Contains("TrivialMethod", stdout.ToString());
         Assert.True(File.Exists(_fixture.MetricsPath));
     }
