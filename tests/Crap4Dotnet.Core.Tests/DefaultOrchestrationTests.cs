@@ -1,117 +1,73 @@
 namespace Crap4Dotnet.Core.Tests;
 
-[Collection("TestResults")]
-public class DefaultOrchestrationTests
+// Each test gets its own copy of the fixture solution: the runner deletes and
+// the fake commands write TestResults folders in the solution folder.
+public sealed class DefaultOrchestrationTests : IDisposable
 {
-    private static string SolutionPath => RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureSolution.sln");
+    private readonly FixtureCopy _fixture = new();
 
-    private static string SolutionDirectory => Path.GetDirectoryName(SolutionPath)!;
+    public void Dispose() => _fixture.Dispose();
 
-    private static string FixtureCoberturaContent =>
-        File.ReadAllText(RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"));
+    private string FixtureCoberturaContent => File.ReadAllText(_fixture.CoberturaPath);
+
+    private RunOptions Options(bool useExistingCoverage, string? coverageCommand = null, string? coveragePath = null) => new()
+    {
+        SolutionPath = _fixture.SolutionPath,
+        UseExistingCoverage = useExistingCoverage,
+        CoverageCommand = coverageCommand,
+        CoveragePath = coveragePath,
+        MetricsOutputPath = _fixture.MetricsPath,
+    };
+
+    private string WriteReport(string projectFolder, string runFolder, string content)
+    {
+        var runDirectory = Path.Combine(_fixture.Root, projectFolder, "TestResults", runFolder);
+        Directory.CreateDirectory(runDirectory);
+        File.WriteAllText(Path.Combine(runDirectory, "coverage.cobertura.xml"), content);
+        return runDirectory;
+    }
 
     [Fact]
     public void Run_ByDefault_InvokesConfiguredCommandAndUsesDiscoveredCoverage()
     {
-        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
-        var runner = new FakeTestCommandRunner(exitCode: 0, onRun: _ =>
-        {
-            var runDir = Path.Combine(testResultsRoot, "run1");
-            Directory.CreateDirectory(runDir);
-            File.WriteAllText(Path.Combine(runDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
-        });
-
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = false,
-            CoverageCommand = "custom test command",
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
-
+        var runner = new FakeTestCommandRunner(exitCode: 0, onRun: _ => WriteReport("FixtureApp", "run1", FixtureCoberturaContent));
         var stdout = new StringWriter();
 
-        try
-        {
-            var exitCode = Runner.Run(options, stdout, TextWriter.Null, runner);
+        var exitCode = Runner.Run(Options(useExistingCoverage: false, coverageCommand: "custom test command"), stdout, TextWriter.Null, runner);
 
-            Assert.Equal(0, exitCode);
-            Assert.Equal("custom test command", runner.LastCommand);
-            Assert.Contains("TrivialMethod", stdout.ToString());
-            Assert.True(File.Exists(options.MetricsOutputPath));
-        }
-        finally
-        {
-            if (Directory.Exists(testResultsRoot))
-            {
-                Directory.Delete(testResultsRoot, recursive: true);
-            }
-
-            File.Delete(options.MetricsOutputPath);
-        }
+        Assert.Equal(0, exitCode);
+        Assert.Equal("custom test command", runner.LastCommand);
+        Assert.Contains("TrivialMethod", stdout.ToString());
+        Assert.True(File.Exists(_fixture.MetricsPath));
     }
 
     [Fact]
     public void Run_DeletesStaleCoverageOutput_BeforeRunningCommand()
     {
-        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
-        var staleDir = Path.Combine(testResultsRoot, "stale");
-        Directory.CreateDirectory(staleDir);
-        File.WriteAllText(Path.Combine(staleDir, "coverage.cobertura.xml"), "stale");
-
+        var staleDirectory = WriteReport("FixtureApp", "stale", "stale");
         var staleDirExistedDuringRun = true;
-
         var runner = new FakeTestCommandRunner(exitCode: 0, onRun: _ =>
         {
-            staleDirExistedDuringRun = Directory.Exists(staleDir);
-            var freshDir = Path.Combine(testResultsRoot, "fresh");
-            Directory.CreateDirectory(freshDir);
-            File.WriteAllText(Path.Combine(freshDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
+            staleDirExistedDuringRun = Directory.Exists(staleDirectory);
+            WriteReport("FixtureApp", "fresh", FixtureCoberturaContent);
         });
 
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = false,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
+        Runner.Run(Options(useExistingCoverage: false), new StringWriter(), TextWriter.Null, runner);
 
-        try
-        {
-            Runner.Run(options, new StringWriter(), TextWriter.Null, runner);
-
-            Assert.False(staleDirExistedDuringRun);
-        }
-        finally
-        {
-            if (Directory.Exists(testResultsRoot))
-            {
-                Directory.Delete(testResultsRoot, recursive: true);
-            }
-
-            File.Delete(options.MetricsOutputPath);
-        }
+        Assert.False(staleDirExistedDuringRun);
     }
 
     [Fact]
     public void Run_NonZeroExitCode_AbortsBeforeWritingMetrics()
     {
         var runner = new FakeTestCommandRunner(exitCode: 1);
-
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = false,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
-
         var stderr = new StringWriter();
 
-        var exitCode = Runner.Run(options, new StringWriter(), stderr, runner);
+        var exitCode = Runner.Run(Options(useExistingCoverage: false), new StringWriter(), stderr, runner);
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("error", stderr.ToString());
-        Assert.False(File.Exists(options.MetricsOutputPath));
+        Assert.False(File.Exists(_fixture.MetricsPath));
     }
 
     [Fact]
@@ -120,42 +76,16 @@ public class DefaultOrchestrationTests
         // dotnet test exits non-zero when any test fails, even though it still
         // writes a coverage.cobertura.xml for the tests that did run. A failing
         // test elsewhere in the suite shouldn't prevent reporting on coverage.
-        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
-        var runner = new FakeTestCommandRunner(exitCode: 1, onRun: _ =>
-        {
-            var runDir = Path.Combine(testResultsRoot, "run1");
-            Directory.CreateDirectory(runDir);
-            File.WriteAllText(Path.Combine(runDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
-        });
-
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = false,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
-
+        var runner = new FakeTestCommandRunner(exitCode: 1, onRun: _ => WriteReport("FixtureApp", "run1", FixtureCoberturaContent));
         var stdout = new StringWriter();
         var stderr = new StringWriter();
 
-        try
-        {
-            var exitCode = Runner.Run(options, stdout, stderr, runner);
+        var exitCode = Runner.Run(Options(useExistingCoverage: false), stdout, stderr, runner);
 
-            Assert.Equal(0, exitCode);
-            Assert.Contains("warning", stderr.ToString());
-            Assert.Contains("TrivialMethod", stdout.ToString());
-            Assert.True(File.Exists(options.MetricsOutputPath));
-        }
-        finally
-        {
-            if (Directory.Exists(testResultsRoot))
-            {
-                Directory.Delete(testResultsRoot, recursive: true);
-            }
-
-            File.Delete(options.MetricsOutputPath);
-        }
+        Assert.Equal(0, exitCode);
+        Assert.Contains("warning", stderr.ToString());
+        Assert.Contains("TrivialMethod", stdout.ToString());
+        Assert.True(File.Exists(_fixture.MetricsPath));
     }
 
     [Fact]
@@ -163,59 +93,24 @@ public class DefaultOrchestrationTests
     {
         var runner = new FakeTestCommandRunner(exitCode: 1);
 
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = true,
-            CoveragePath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
+        var exitCode = Runner.Run(Options(useExistingCoverage: true, coveragePath: _fixture.CoberturaPath), new StringWriter(), TextWriter.Null, runner);
 
-        try
-        {
-            var exitCode = Runner.Run(options, new StringWriter(), TextWriter.Null, runner);
-
-            Assert.Equal(0, exitCode);
-            Assert.Null(runner.LastCommand);
-        }
-        finally
-        {
-            File.Delete(options.MetricsOutputPath);
-        }
+        Assert.Equal(0, exitCode);
+        Assert.Null(runner.LastCommand);
     }
 
     [Fact]
     public void Run_WithUseExistingCoverage_AndNoExplicitPath_FallsBackToNewestDiscoveredCoberturaFile()
     {
-        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
-        var runDir = Path.Combine(testResultsRoot, "manual-run");
-        Directory.CreateDirectory(runDir);
-        File.WriteAllText(Path.Combine(runDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
-
+        WriteReport("FixtureApp", "manual-run", FixtureCoberturaContent);
         var runner = new FakeTestCommandRunner(exitCode: 1); // must never be invoked
-
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = true,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
-
         var stdout = new StringWriter();
 
-        try
-        {
-            var exitCode = Runner.Run(options, stdout, TextWriter.Null, runner);
+        var exitCode = Runner.Run(Options(useExistingCoverage: true), stdout, TextWriter.Null, runner);
 
-            Assert.Equal(0, exitCode);
-            Assert.Null(runner.LastCommand);
-            Assert.Contains("TrivialMethod", stdout.ToString());
-        }
-        finally
-        {
-            Directory.Delete(testResultsRoot, recursive: true);
-            File.Delete(options.MetricsOutputPath);
-        }
+        Assert.Equal(0, exitCode);
+        Assert.Null(runner.LastCommand);
+        Assert.Contains("TrivialMethod", stdout.ToString());
     }
 
     [Fact]
@@ -230,60 +125,31 @@ public class DefaultOrchestrationTests
         var zeroHitsContent = System.Text.RegularExpressions.Regex.Replace(
             FixtureCoberturaContent, "hits=\"\\d+\"", "hits=\"0\"");
 
-        var zeroDir = Path.Combine(SolutionDirectory, "FixtureApp.Tests", "TestResults", "zero-run");
-        var realDir = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults", "real-run");
-        Directory.CreateDirectory(zeroDir);
-        Directory.CreateDirectory(realDir);
         // Real report written first, zero-hits report written last (i.e. it
         // would be picked by a "just take the newest file" strategy) — the
         // merge must still surface the real coverage regardless of write order.
-        File.WriteAllText(Path.Combine(realDir, "coverage.cobertura.xml"), FixtureCoberturaContent);
-        File.WriteAllText(Path.Combine(zeroDir, "coverage.cobertura.xml"), zeroHitsContent);
+        WriteReport("FixtureApp", "real-run", FixtureCoberturaContent);
+        WriteReport("FixtureApp.Tests", "zero-run", zeroHitsContent);
 
         var runner = new FakeTestCommandRunner(exitCode: 1); // must never be invoked
-
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = true,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
-
         var stdout = new StringWriter();
 
-        try
-        {
-            var exitCode = Runner.Run(options, stdout, TextWriter.Null, runner);
+        var exitCode = Runner.Run(Options(useExistingCoverage: true), stdout, TextWriter.Null, runner);
 
-            Assert.Equal(0, exitCode);
-            Assert.Contains("100", stdout.ToString()); // TrivialMethod, fully covered in the real report
-        }
-        finally
-        {
-            Directory.Delete(Path.Combine(SolutionDirectory, "FixtureApp.Tests", "TestResults"), recursive: true);
-            Directory.Delete(Path.Combine(SolutionDirectory, "FixtureApp", "TestResults"), recursive: true);
-            File.Delete(options.MetricsOutputPath);
-        }
+        Assert.Equal(0, exitCode);
+        Assert.Contains("100", stdout.ToString()); // TrivialMethod, fully covered in the real report
     }
 
     [Fact]
     public void Run_WithUseExistingCoverage_AndNoDiscoverableFile_FailsWithClearError()
     {
         var runner = new FakeTestCommandRunner(exitCode: 1);
-
-        var options = new RunOptions
-        {
-            SolutionPath = SolutionPath,
-            UseExistingCoverage = true,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
-        };
-
         var stderr = new StringWriter();
 
-        var exitCode = Runner.Run(options, new StringWriter(), stderr, runner);
+        var exitCode = Runner.Run(Options(useExistingCoverage: true), new StringWriter(), stderr, runner);
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("error", stderr.ToString());
-        Assert.False(File.Exists(options.MetricsOutputPath));
+        Assert.False(File.Exists(_fixture.MetricsPath));
     }
 }

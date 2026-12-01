@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace Crap4Dotnet.Core.Tests;
 
-[Collection("TestResults")]
 public class BaselineTests
 {
     private sealed record RunResult(int ExitCode, string Stdout, string Stderr);

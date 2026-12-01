@@ -1,6 +1,5 @@
 namespace Crap4Dotnet.Core.Tests;
 
-[Collection("TestResults")]
 public class RunnerTests
 {
     [Fact]
