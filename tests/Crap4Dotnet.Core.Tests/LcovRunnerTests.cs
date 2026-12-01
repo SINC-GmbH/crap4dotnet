@@ -1,5 +1,6 @@
 namespace Crap4Dotnet.Core.Tests;
 
+[Collection("TestResults")]
 public class LcovRunnerTests
 {
     [Fact]

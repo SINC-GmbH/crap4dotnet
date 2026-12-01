@@ -1,5 +1,6 @@
 namespace Crap4Dotnet.Core.Tests;
 
+[Collection("TestResults")]
 public class CrapGateTests
 {
     private sealed record RunResult(int ExitCode, string Stdout, string Stderr, string? Json);

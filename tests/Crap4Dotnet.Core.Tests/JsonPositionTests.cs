@@ -2,6 +2,7 @@ using System.Text.Json;
 
 namespace Crap4Dotnet.Core.Tests;
 
+[Collection("TestResults")]
 public class JsonPositionTests
 {
     private static List<JsonElement> RunFixtureEntries()

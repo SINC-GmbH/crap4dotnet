@@ -2,6 +2,7 @@ namespace Crap4Dotnet.Core.Tests;
 
 // Fixture cognitive scores: TrivialMethod 0, SingleIfMethod 1,
 // Overload 0 and 1, BranchingProperty (get) 1.
+[Collection("TestResults")]
 public class CognitiveGateTests
 {
     private sealed record RunResult(int ExitCode, string Stdout, string Stderr, string? Json);
