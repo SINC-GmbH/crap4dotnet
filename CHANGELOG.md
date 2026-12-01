@@ -4,6 +4,14 @@ All notable changes to crap4dotnet are recorded in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- The NuGet package ID is now `SincGmbH.Crap4Dotnet` (ADR-0018), because
+  nuget.org reserves `SINC.Crap4Dotnet`. Version 1.3.2 was never published.
+  In a tool manifest, use `sincgmbh.crap4dotnet`.
+
 ## 1.3.2 - 2026-11-30
 
 ### Added

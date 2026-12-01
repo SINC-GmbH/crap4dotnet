@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted. The NuGet package ID changed to `SINC.Crap4Dotnet` in
-ADR-0017. The command name is unchanged.
+Accepted. The NuGet package ID changed to `SincGmbH.Crap4Dotnet`
+in ADR-0018. The command name is unchanged.
 
 ## Context
 

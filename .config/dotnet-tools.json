@@ -2,7 +2,7 @@
   "version": 1,
   "isRoot": true,
   "tools": {
-    "sinc.crap4dotnet": {
+    "sincgmbh.crap4dotnet": {
       "version": "1.3.2",
       "commands": [
         "crap4dotnet"
