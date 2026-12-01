@@ -16,6 +16,9 @@ project uses [Semantic Versioning](https://semver.org/).
 - The default coverage command names the solution,
   `dotnet test <solution> --collect:"XPlat Code Coverage"`, and starts
   `dotnet` directly instead of through a shell (ADR-0005).
+- The `publish` job runs in the `release` environment: only `v*` tags may use
+  it and a reviewer must approve each run. The actions in `build.yml` are
+  pinned by commit SHA.
 
 ### Fixed
 
