@@ -8,6 +8,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- GitHub Actions job `qa`: runs crap4dotnet on its own solution and fails a
+  pull request with a CRAP score above 5 or a cognitive complexity above 7.
+- GitHub Actions job `mutation`: Stryker.NET report per project, informational
+  only.
 - `.slnx` solutions: discovered in the current directory and accepted by
   `--solution`. Next to a `.sln` of the same name, the `.slnx` wins.
 
