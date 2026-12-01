@@ -19,6 +19,9 @@ public static class ArgumentParser
                                         (VSTest `--collect:"XPlat Code Coverage"`, or `--coverage` under
                                         Microsoft.Testing.Platform per global.json).
                                         Passed to the shell (cmd /c or sh -c) as given.
+              --coverage-settings <path> Microsoft.CodeCoverage settings (.xml or .runsettings), passed to the
+                                        default Microsoft.Testing.Platform run. Members the coverage report then
+                                        omits are left out instead of shown as N/A.
               --exclude <glob>          Skip projects and source files whose path relative to the solution
                                         folder matches. May be repeated; adds to `exclude` in .crap4dotnet.json.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
@@ -40,6 +43,7 @@ public static class ArgumentParser
         ["--coverage-path"] = (o, c) => o.CoveragePaths.Add(c.TakeNext("--coverage-path")),
         ["--lcov"] = (o, c) => o.LcovPath = c.TakeNext("--lcov"),
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
+        ["--coverage-settings"] = (o, c) => o.CoverageSettingsPath = c.TakeNext("--coverage-settings"),
         ["--exclude"] = (o, c) => o.Excludes.Add(c.TakeNext("--exclude")),
         ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeThreshold(c, "--cognitive-threshold", DefaultCognitiveThreshold),
         ["--crap-threshold"] = (o, c) => o.CrapThreshold = TakeThreshold(c, "--crap-threshold", DefaultCrapThreshold),
@@ -181,6 +185,7 @@ public static class ArgumentParser
         CoveragePaths = options.CoveragePaths,
         LcovPath = options.LcovPath,
         CoverageCommand = options.CoverageCommand,
+        CoverageSettingsPath = options.CoverageSettingsPath,
         CognitiveThreshold = options.CognitiveThreshold,
         CrapThreshold = options.CrapThreshold,
         BaselinePath = options.BaselinePath,
@@ -196,6 +201,7 @@ public static class ArgumentParser
         public List<string> CoveragePaths { get; } = [];
         public string? LcovPath { get; set; }
         public string? CoverageCommand { get; set; }
+        public string? CoverageSettingsPath { get; set; }
         public bool UseExistingCoverage { get; set; }
         public int? CognitiveThreshold { get; set; }
         public int? CrapThreshold { get; set; }

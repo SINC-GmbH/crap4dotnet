@@ -7,7 +7,9 @@ namespace Crap4Dotnet.Core;
 
 public static class Runner
 {
-    public static int Run(RunOptions options, TextWriter stdout, TextWriter stderr, ITestCommandRunner? testCommandRunner = null)
+    public static int Run(
+        RunOptions options, TextWriter stdout, TextWriter stderr,
+        ITestCommandRunner? testCommandRunner = null, ITargetPathResolver? targetPathResolver = null)
     {
         var baselineLoad = LoadBaseline(options.BaselinePath, stderr);
         if (baselineLoad.ExitCode is { } baselineExitCode)
@@ -15,7 +17,7 @@ public static class Runner
             return baselineExitCode;
         }
 
-        var analysis = Analyze(options, testCommandRunner, stderr);
+        var analysis = Analyze(options, testCommandRunner, targetPathResolver, stderr);
         if (analysis.ExitCode is { } analysisExitCode)
         {
             return analysisExitCode;
@@ -38,10 +40,12 @@ public static class Runner
 
     private readonly record struct Analysis(List<LocatedEntry>? Entries, int? ExitCode);
 
-    private static Analysis Analyze(RunOptions options, ITestCommandRunner? testCommandRunner, TextWriter stderr)
+    private static Analysis Analyze(
+        RunOptions options, ITestCommandRunner? testCommandRunner, ITargetPathResolver? targetPathResolver, TextWriter stderr)
     {
         var solutionPath = ResolveSolutionPath(options);
         var analysisRoot = ResolveCoverageRoot(solutionPath);
+        var coverageSettings = LoadCoverageSettings(options.CoverageSettingsPath);
         var scope = new AnalysisScope(analysisRoot, new ExcludeMatcher(ConfigFile.ReadExcludes(analysisRoot).Concat(options.Excludes)));
         var projectPaths = ResolveProjectPaths(options, solutionPath, scope);
 
@@ -57,19 +61,35 @@ public static class Runner
             return new Analysis(null, exitCode);
         }
 
-        return BuildAnalysis(options, solutionPath, scope, projectPaths, coverageResolution.CoverageData!, stderr);
+        var coverageReportFilter = coverageSettings is null
+            ? null
+            : new CoverageReportFilter(coverageSettings, targetPathResolver ?? new MsBuildTargetPathResolver());
+        return BuildAnalysis(options, solutionPath, scope, projectPaths, coverageResolution.CoverageData!, coverageReportFilter, stderr);
     }
 
+    private static CoverageSettings? LoadCoverageSettings(string? path) =>
+        path is null ? null : CoverageSettings.Load(path);
+
+    private sealed record CoverageReportFilter(CoverageSettings Settings, ITargetPathResolver TargetPathResolver);
+
     private static Analysis BuildAnalysis(
-        RunOptions options, string? solutionPath, AnalysisScope scope, List<string> projectPaths, CoverageData coverageData, TextWriter stderr)
+        RunOptions options, string? solutionPath, AnalysisScope scope, List<string> projectPaths, CoverageData coverageData,
+        CoverageReportFilter? coverageReportFilter, TextWriter stderr)
     {
-        if (FindProjectWithoutCoverage(solutionPath, scope, projectPaths, coverageData) is { } uncovered)
+        var entries = BuildEntries(options, solutionPath, scope, projectPaths, coverageData);
+        var leftOutProjects = new HashSet<string>();
+        if (coverageReportFilter is not null)
+        {
+            entries = ApplyCoverageReportExclusions(entries, coverageReportFilter.Settings, coverageReportFilter.TargetPathResolver, leftOutProjects, stderr);
+        }
+
+        if (FindProjectWithoutCoverage(solutionPath, scope, projectPaths.Except(leftOutProjects), coverageData) is { } uncovered)
         {
             stderr.WriteLine($"error: no coverage data found for project {uncovered}");
             return new Analysis(null, 1);
         }
 
-        var entries = BuildEntries(options, solutionPath, scope, projectPaths, coverageData, stderr);
+        WarnAboutMissingCoverage(entries, stderr);
         if (entries.Count == 0)
         {
             stderr.WriteLine("error: no members to report; every source file is generated or excluded, or no member matches the module filters");
@@ -95,9 +115,70 @@ public static class Runner
         }
     }
 
-    // A report entry plus the analyzed member and its file, which the
-    // cognitive gate reports.
-    private sealed record LocatedEntry(Complexity.ScoreableMember Member, string RelativePath, CrapEntry Entry);
+    /// <summary>A report entry with its member, file and project.</summary>
+    private sealed record LocatedEntry(Complexity.ScoreableMember Member, string RelativePath, string ProjectPath, CrapEntry Entry);
+
+    /// <summary>
+    /// Lets the coverage report decide what the settings excluded; adds left-out projects to <c>leftOutProjects</c>
+    /// (ADR-0020).
+    /// </summary>
+    private static List<LocatedEntry> ApplyCoverageReportExclusions(
+        List<LocatedEntry> entries, CoverageSettings settings, ITargetPathResolver targetPathResolver,
+        HashSet<string> leftOutProjects, TextWriter stderr)
+    {
+        var kept = new List<LocatedEntry>();
+        var membersWithoutLines = 0;
+
+        foreach (var project in entries.GroupBy(entry => entry.ProjectPath))
+        {
+            if (project.Any(entry => entry.Entry.Coverage is not null))
+            {
+                kept.AddRange(project.Where(entry => entry.Entry.Coverage is not null));
+                membersWithoutLines += project.Count(entry => entry.Entry.Coverage is null);
+            }
+            else if (IsExcludedModule(project.Key, settings, targetPathResolver, stderr))
+            {
+                leftOutProjects.Add(project.Key);
+                stderr.WriteLine($"note: left out {Path.GetFileName(project.Key)}: ModulePaths in the coverage settings exclude its assembly");
+            }
+            else
+            {
+                kept.AddRange(project);
+            }
+        }
+
+        ReportMembersWithoutLines(membersWithoutLines, stderr);
+        return kept;
+    }
+
+    private static void ReportMembersWithoutLines(int count, TextWriter stderr)
+    {
+        if (count > 0)
+        {
+            var noun = count == 1 ? "member" : "members";
+            stderr.WriteLine($"note: left out {count} {noun} that the coverage report has no lines for (excluded by the coverage settings)");
+        }
+    }
+
+    private static bool IsExcludedModule(string projectPath, CoverageSettings settings, ITargetPathResolver targetPathResolver, TextWriter stderr)
+    {
+        var targetPath = targetPathResolver.Resolve(projectPath);
+        if (targetPath is null)
+        {
+            stderr.WriteLine($"warning: could not determine the assembly path of {Path.GetFileName(projectPath)}; ModulePaths not applied to it");
+            return false;
+        }
+
+        return !settings.IncludesModule(targetPath);
+    }
+
+    private static void WarnAboutMissingCoverage(IEnumerable<LocatedEntry> entries, TextWriter stderr)
+    {
+        foreach (var entry in entries.Where(entry => entry.Entry.Coverage is null))
+        {
+            stderr.WriteLine($"warning: no coverage data for {Identity(entry.Member)} {Location(entry.Member, entry.RelativePath)}");
+        }
+    }
 
     // Opt-in gate (ADR-0014): runs after the full report is written, fails
     // only when a score is strictly greater than the threshold.
@@ -287,7 +368,7 @@ public static class Runner
         var searchRoot = ResolveCoverageRoot(solutionPath);
         DeleteStaleCoverageOutput(searchRoot);
 
-        var command = SelectCoverageCommand(options, solutionPath, searchRoot);
+        var command = SelectCoverageCommand(options, solutionPath, searchRoot, stderr);
         var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner(stderr)).Run(command, searchRoot);
 
         // A non-zero exit code alone doesn't mean coverage collection failed:
@@ -315,16 +396,26 @@ public static class Runner
     }
 
     /// <summary>A custom command runs in the shell exactly as typed; quoting is the caller's job.</summary>
-    private static TestCommand SelectCoverageCommand(RunOptions options, string? solutionPath, string workingDirectory) =>
-        options.CoverageCommand is { } customCommand ? TestCommand.Shell(customCommand) : DefaultCoverageCommand(solutionPath, workingDirectory);
+    private static TestCommand SelectCoverageCommand(RunOptions options, string? solutionPath, string workingDirectory, TextWriter stderr) =>
+        options.CoverageCommand is { } customCommand
+            ? TestCommand.Shell(customCommand)
+            : DefaultCoverageCommand(solutionPath, workingDirectory, options.CoverageSettingsPath, stderr);
 
     /// <summary>
-    /// Names the solution: <c>dotnet test</c> fails without one next to both a .sln and a .slnx (ADR-0005).
+    /// Names the solution: <c>dotnet test</c> fails without one next to both a .sln and a .slnx (ADR-0005). Coverlet
+    /// ignores coverage settings files (ADR-0020).
     /// </summary>
-    private static TestCommand VsTestCoverageCommand(string? solutionPath) =>
-        solutionPath is not null
+    private static TestCommand VsTestCoverageCommand(string? solutionPath, string? coverageSettingsPath, TextWriter stderr)
+    {
+        if (coverageSettingsPath is not null)
+        {
+            stderr.WriteLine("note: the VSTest coverage run (Coverlet) does not read --coverage-settings; only its ModulePaths list is applied, to the report");
+        }
+
+        return solutionPath is not null
             ? TestCommand.Dotnet("test", Path.GetFileName(solutionPath), "--collect:XPlat Code Coverage")
             : TestCommand.Dotnet("test", "--collect:XPlat Code Coverage");
+    }
 
     private static CoverageResolution DiscoverExistingCoverage(string? solutionPath, TextWriter stderr)
     {
@@ -368,12 +459,13 @@ public static class Runner
     /// <summary>
     /// Uses <c>--coverage</c> under Microsoft.Testing.Platform, where <c>--collect</c> does not exist (ADR-0005).
     /// </summary>
-    internal static TestCommand DefaultCoverageCommand(string? solutionPath, string workingDirectory) =>
+    internal static TestCommand DefaultCoverageCommand(
+        string? solutionPath, string workingDirectory, string? coverageSettingsPath, TextWriter stderr) =>
         TestRunnerDetector.UsesMicrosoftTestingPlatform(workingDirectory)
-            ? MtpCoverageCommand(solutionPath)
-            : VsTestCoverageCommand(solutionPath);
+            ? MtpCoverageCommand(solutionPath, coverageSettingsPath)
+            : VsTestCoverageCommand(solutionPath, coverageSettingsPath, stderr);
 
-    private static TestCommand MtpCoverageCommand(string? solutionPath)
+    private static TestCommand MtpCoverageCommand(string? solutionPath, string? coverageSettingsPath)
     {
         var arguments = new List<string> { "test" };
         if (solutionPath is not null)
@@ -382,6 +474,11 @@ public static class Runner
         }
 
         arguments.AddRange(["--coverage", "--coverage-output-format", "cobertura", "--results-directory", "TestResults/crap4dotnet"]);
+        if (coverageSettingsPath is not null)
+        {
+            arguments.AddRange(["--coverage-settings", Path.GetFullPath(coverageSettingsPath)]);
+        }
+
         return TestCommand.Dotnet([.. arguments]);
     }
 
@@ -409,13 +506,13 @@ public static class Runner
 
     private static List<LocatedEntry> BuildEntries(
         RunOptions options, string? solutionPath, AnalysisScope scope,
-        IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
+        IEnumerable<string> projectPaths, CoverageData coverageData)
     {
         var entries = new List<LocatedEntry>();
 
         foreach (var projectPath in projectPaths)
         {
-            entries.AddRange(BuildEntriesForProject(options, solutionPath, scope, projectPath, coverageData, stderr));
+            entries.AddRange(BuildEntriesForProject(options, solutionPath, scope, projectPath, coverageData));
         }
 
         return entries;
@@ -423,17 +520,15 @@ public static class Runner
 
     private static IEnumerable<LocatedEntry> BuildEntriesForProject(
         RunOptions options, string? solutionPath, AnalysisScope scope,
-        string projectPath, CoverageData coverageData, TextWriter stderr)
+        string projectPath, CoverageData coverageData)
     {
         var projectDirectory = Path.GetDirectoryName(projectPath)!;
         var coverageRootDirectory = solutionPath is not null
             ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
             : Path.GetDirectoryName(projectDirectory)!;
-        var projectName = Path.GetFileNameWithoutExtension(projectPath);
-
         foreach (var file in EnumerateSourceFiles(projectDirectory, scope))
         {
-            foreach (var entry in BuildEntriesForFile(options, coverageRootDirectory, projectName, file, coverageData, stderr))
+            foreach (var entry in BuildEntriesForFile(options, coverageRootDirectory, projectPath, file, coverageData))
             {
                 yield return entry;
             }
@@ -455,8 +550,9 @@ public static class Runner
         file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}");
 
     private static IEnumerable<LocatedEntry> BuildEntriesForFile(
-        RunOptions options, string coverageRootDirectory, string projectName, string file, CoverageData coverageData, TextWriter stderr)
+        RunOptions options, string coverageRootDirectory, string projectPath, string file, CoverageData coverageData)
     {
+        var projectName = Path.GetFileNameWithoutExtension(projectPath);
         var relativePath = Path.GetRelativePath(coverageRootDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
         var members = Complexity.ComplexityAnalyzer.Analyze(File.ReadAllText(file));
 
@@ -467,18 +563,13 @@ public static class Runner
                 continue;
             }
 
-            yield return new LocatedEntry(member, relativePath, BuildEntry(member, relativePath, coverageData, stderr));
+            yield return new LocatedEntry(member, relativePath, projectPath, BuildEntry(member, relativePath, coverageData));
         }
     }
 
-    private static CrapEntry BuildEntry(Complexity.ScoreableMember member, string relativePath, CoverageData coverageData, TextWriter stderr)
+    private static CrapEntry BuildEntry(Complexity.ScoreableMember member, string relativePath, CoverageData coverageData)
     {
         var coverage = coverageData.GetRangeCoverage(relativePath, member.StartLine, member.EndLine);
-        if (coverage is null)
-        {
-            stderr.WriteLine($"warning: no coverage data for {Identity(member)} {Location(member, relativePath)}");
-        }
-
         return new CrapEntry(member.Name, member.Namespace, member.TypeName, member.ComplexityScore, member.CognitiveComplexityScore, coverage, null, relativePath, member.StartLine);
     }
 

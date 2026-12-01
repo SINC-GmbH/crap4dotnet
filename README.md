@@ -44,6 +44,9 @@ crap4dotnet [module-filter ...]
                                 (VSTest `--collect:"XPlat Code Coverage"`, or `--coverage` under
                                 Microsoft.Testing.Platform per global.json).
                                 Passed to the shell (cmd /c or sh -c) as given.
+      --coverage-settings <path> Microsoft.CodeCoverage settings (.xml or .runsettings), passed to the
+                                default Microsoft.Testing.Platform run. Members the coverage report then
+                                omits are left out instead of shown as N/A.
       --exclude <glob>          Skip projects and source files whose path relative to the solution
                                 folder matches. May be repeated; adds to `exclude` in .crap4dotnet.json.
       --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
@@ -85,6 +88,23 @@ types marked `[GeneratedCode]`. Anything else can be left out with
 
 Globs are matched against paths relative to the solution folder; `**`
 crosses directories. A project is skipped when its `.csproj` path matches.
+
+If the repo already describes its coverage excludes in a Microsoft.CodeCoverage
+settings file, pass it with `--coverage-settings`. Under
+Microsoft.Testing.Platform the default coverage run gets
+`--coverage-settings <file>`, and the coverage engine applies the file. Its
+report then decides what crap4dotnet leaves out, instead of showing it as N/A:
+
+- In a project the report covers, a member without lines in the report was
+  excluded (by `Sources`, `Attributes` or `Functions`) and is left out.
+- A project the report does not cover is left out when `ModulePaths`
+  excludes its assembly. crap4dotnet checks this against the real
+  `TargetPath`, which it asks MSBuild for. Otherwise no test loaded the
+  project, and the run fails with exit code 1 (project without coverage).
+
+Both cases are counted on stderr in lines that start with `note:`. Under
+VSTest the Coverlet collector does not read the file, so only the
+`ModulePaths` check applies.
 
 The test run's own output goes to stderr, so stdout holds only the report and
 `crap4dotnet > report.txt` captures just the table.

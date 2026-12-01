@@ -12,7 +12,7 @@ public sealed class DefaultCoverageCommandTests : IDisposable
     [InlineData("My App & Tools.sln")]
     public void Solution_IsPassedAsOneArgument(string fileName)
     {
-        var command = Runner.DefaultCoverageCommand(Path.Combine(Path.GetTempPath(), fileName), _directory);
+        var command = Runner.DefaultCoverageCommand(Path.Combine(Path.GetTempPath(), fileName), _directory, null, TextWriter.Null);
 
         Assert.Null(command.ShellCommand);
         Assert.Equal(["test", fileName, "--collect:XPlat Code Coverage"], command.DotnetArguments);
@@ -23,13 +23,13 @@ public sealed class DefaultCoverageCommandTests : IDisposable
     [Fact]
     public void NoSolution_RunsDotnetTestWithoutOne()
     {
-        Assert.Equal(["test", "--collect:XPlat Code Coverage"], Runner.DefaultCoverageCommand(null, _directory).DotnetArguments);
+        Assert.Equal(["test", "--collect:XPlat Code Coverage"], Runner.DefaultCoverageCommand(null, _directory, null, TextWriter.Null).DotnetArguments);
     }
 
     [Fact]
     public void Display_QuotesArgumentsWithSpaces()
     {
-        Assert.Equal("dotnet test \"My App.sln\" \"--collect:XPlat Code Coverage\"", Runner.DefaultCoverageCommand("My App.sln", _directory).ToString());
+        Assert.Equal("dotnet test \"My App.sln\" \"--collect:XPlat Code Coverage\"", Runner.DefaultCoverageCommand("My App.sln", _directory, null, TextWriter.Null).ToString());
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class DefaultCoverageCommandTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_directory, "global.json"), """{ "test": { "runner": "Microsoft.Testing.Platform" } }""");
 
-        var command = Runner.DefaultCoverageCommand(Path.Combine(_directory, "My App.slnx"), _directory);
+        var command = Runner.DefaultCoverageCommand(Path.Combine(_directory, "My App.slnx"), _directory, null, TextWriter.Null);
 
         Assert.Equal(
             ["test", "--solution", "My App.slnx", "--coverage", "--coverage-output-format", "cobertura", "--results-directory", "TestResults/crap4dotnet"],
