@@ -288,7 +288,7 @@ public static class Runner
         DeleteStaleCoverageOutput(searchRoot);
 
         var command = SelectCoverageCommand(options, solutionPath, searchRoot);
-        var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
+        var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner(stderr)).Run(command, searchRoot);
 
         // A non-zero exit code alone doesn't mean coverage collection failed:
         // `dotnet test` also exits non-zero when any test fails, even though it

@@ -72,7 +72,7 @@ crap4dotnet --min-crap 10
 crap4dotnet --help
 ```
 
-By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs the tests with coverage (or your `--coverage-command`, passed to the shell as typed), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no Cobertura report was produced.
+By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs the tests with coverage (or your `--coverage-command`, passed to the shell as typed), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no Cobertura report was produced. The test run's own output goes to stderr, so stdout holds only the report.
 
 The default coverage run depends on the test runner that the nearest `global.json` selects: under VSTest (the default) it is `dotnet test <solution> --collect:"XPlat Code Coverage"`; when `global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }` it is `dotnet test --solution <solution> --coverage --coverage-output-format cobertura --results-directory TestResults/crap4dotnet`. The test projects then need the `Microsoft.Testing.Extensions.CodeCoverage` extension; TUnit includes it.
 
