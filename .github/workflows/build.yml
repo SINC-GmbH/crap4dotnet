@@ -70,4 +70,29 @@ jobs:
           dotnet nuget push artifacts/*.nupkg
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
-          --skip-duplicate
+
+  # GitHub adds the source code (zip and tar.gz) to every release by itself.
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # lets the job create the release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: nupkg
+          path: artifacts
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Release notes: the section of this version in CHANGELOG.md.
+          awk -v v="$version" 'index($0, "## " v " ") == 1 { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
+          args=(--title "$GITHUB_REF_NAME")
+          if [ -s notes.md ]; then args+=(--notes-file notes.md); else args+=(--generate-notes); fi
+          if [[ "$version" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg "${args[@]}"

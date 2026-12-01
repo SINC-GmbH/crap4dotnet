@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Superseded by ADR-0018. nuget.org rejects the ID `SINC.Crap4Dotnet` as
+reserved, so it was never published.
 
 ## Context
 

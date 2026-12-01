@@ -27,6 +27,20 @@ project uses [Semantic Versioning](https://semver.org/).
   quotes inside the command, which `cmd.exe` keeps literally. They now use
   double quotes, which work in `cmd.exe` and `/bin/sh`.
 
+## 1.3.3 - 2026-12-01
+
+### Added
+
+- NuGet package description.
+- GitHub release for every `v*` tag, with the `.nupkg` attached and the
+  notes taken from this file.
+
+### Changed
+
+- The NuGet package ID is now `SincGmbH.Crap4Dotnet` (ADR-0018), because
+  nuget.org reserves `SINC.Crap4Dotnet`. Version 1.3.2 was never published.
+  In a tool manifest, use `sincgmbh.crap4dotnet`.
+
 ## 1.3.2 - 2026-11-30
 
 ### Added

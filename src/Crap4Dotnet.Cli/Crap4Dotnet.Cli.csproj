@@ -11,11 +11,12 @@
     <Nullable>enable</Nullable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>crap4dotnet</ToolCommandName>
-    <PackageId>SINC.Crap4Dotnet</PackageId>
+    <PackageId>SincGmbH.Crap4Dotnet</PackageId>
     <AssemblyName>crap4dotnet</AssemblyName>
-    <Version>1.3.2</Version>
+    <Version>1.3.3</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>crap4dotnet combines Roslyn-based cyclomatic and cognitive complexity with Cobertura or LCOV coverage into CRAP scores. A .NET tool with CI quality gates, a baseline ratchet for legacy code, and a JSON report. Inspired by Robert C. Martin's crap4* tools</Description>
   </PropertyGroup>
 
   <ItemGroup>

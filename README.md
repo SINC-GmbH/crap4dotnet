@@ -11,22 +11,22 @@ CRAP = CC² × (1 - coverage)³ + CC
 
 ## Install
 
-The package ID is `SINC.Crap4Dotnet`. The command is `crap4dotnet`.
+The package ID is `SincGmbH.Crap4Dotnet`. The command is `crap4dotnet`.
 
 ```bash
-dotnet tool install --global SINC.Crap4Dotnet
+dotnet tool install --global SincGmbH.Crap4Dotnet
 ```
 
 To build the package from this repo and install it from the local folder:
 
 ```bash
 dotnet pack src/Crap4Dotnet.Cli -o nupkg
-dotnet tool install --global SINC.Crap4Dotnet --add-source ./nupkg
+dotnet tool install --global SincGmbH.Crap4Dotnet --add-source ./nupkg
 ```
 
 The package called `Crap4DotNet` on nuget.org is a different project
 ([7Factor/crap4dotnet](https://github.com/7Factor/crap4dotnet)). Do not
-install it by mistake: use the ID `SINC.Crap4Dotnet`.
+install it by mistake: use the ID `SincGmbH.Crap4Dotnet`.
 
 ## Usage
 
@@ -312,7 +312,7 @@ dotnet tool restore         # install the tool from nupkg/ (see .config/dotnet-t
 dotnet tool run crap4dotnet # run against the current solution
 ```
 
-`nuget.config` maps the package ID `SINC.Crap4Dotnet` to the local `nupkg/`
+`nuget.config` maps the package ID `SincGmbH.Crap4Dotnet` to the local `nupkg/`
 folder only, so `dotnet tool restore` installs the build of this repo. Run
 the `dotnet pack` command above before the first `dotnet tool restore`.
 

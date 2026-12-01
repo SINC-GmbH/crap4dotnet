@@ -20,4 +20,5 @@ Read the relevant ADR before changing any of this behavior.
 - [ADR-0014](adr/0014-opt-in-cognitive-complexity-gate.md) — Opt-in quality gate on cognitive complexity
 - [ADR-0015](adr/0015-cognitive-complexity-rules.md) — Cognitive complexity rules (sonar-dotnet S3776)
 - [ADR-0016](adr/0016-crap-gate-and-baseline.md) — Opt-in CRAP gate and baseline ratchet
-- [ADR-0017](adr/0017-package-id-sinc-crap4dotnet.md) — NuGet package ID `SINC.Crap4Dotnet`
+- [ADR-0017](adr/0017-package-id-sinc-crap4dotnet.md) — NuGet package ID `SINC.Crap4Dotnet` (superseded by ADR-0018)
+- [ADR-0018](adr/0018-package-id-sincgmbh-crap4dotnet.md) — NuGet package ID `SincGmbH.Crap4Dotnet`
