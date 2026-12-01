@@ -1,22 +1,21 @@
-using System.Text.RegularExpressions;
-
 namespace Crap4Dotnet.Core;
 
-public static partial class SolutionParser
+public static class SolutionParser
 {
-    public static IReadOnlyList<string> GetProjectPaths(string solutionPath)
+    /// <summary>Picks the parser by file extension.</summary>
+    public static ISolutionParser For(string solutionPath) =>
+        solutionPath.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
+            ? new SlnxSolutionParser()
+            : new SlnSolutionParser();
+
+    internal static IReadOnlyList<string> ToFullCsprojPaths(string solutionPath, IEnumerable<string> relativeProjectPaths)
     {
         var solutionDirectory = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
-        var content = File.ReadAllText(solutionPath);
 
-        return ProjectLineRegex()
-            .Matches(content)
-            .Select(match => Path.GetFullPath(Path.Combine(solutionDirectory, match.Groups[1].Value.Replace('\\', Path.DirectorySeparatorChar))))
+        return relativeProjectPaths
+            .Select(relativePath => Path.GetFullPath(Path.Combine(solutionDirectory, relativePath.Replace('\\', Path.DirectorySeparatorChar))))
             .Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
             .Distinct()
             .ToList();
     }
-
-    [GeneratedRegex("Project\\(\"\\{[0-9A-Fa-f-]+\\}\"\\)\\s*=\\s*\"[^\"]+\",\\s*\"([^\"]+\\.csproj)\"")]
-    private static partial Regex ProjectLineRegex();
 }
