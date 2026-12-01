@@ -4,6 +4,29 @@ All notable changes to crap4dotnet are recorded in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `.slnx` solutions: discovered in the current directory and accepted by
+  `--solution`. Next to a `.sln` of the same name, the `.slnx` wins.
+
+### Changed
+
+- The default coverage command names the solution,
+  `dotnet test <solution> --collect:"XPlat Code Coverage"`, and starts
+  `dotnet` directly instead of through a shell (ADR-0005).
+
+### Fixed
+
+- On Windows, a coverage command with quotes, including the default
+  `--collect:"XPlat Code Coverage"`, failed with MSB1008, because its quotes
+  reached `cmd.exe` escaped as `\"`. A custom `--coverage-command` now
+  reaches the shell exactly as typed.
+- The `--coverage-command` examples in the README and the skill used single
+  quotes inside the command, which `cmd.exe` keeps literally. They now use
+  double quotes, which work in `cmd.exe` and `/bin/sh`.
+
 ## 1.3.2 - 2026-11-30
 
 ### Added

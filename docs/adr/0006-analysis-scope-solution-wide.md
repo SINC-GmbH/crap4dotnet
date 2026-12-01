@@ -35,3 +35,12 @@ arguments — the same shape as crap4clj's module filters.
   `Crap4Dotnet.Core`, which a single-project-only tool would not need.
 - `--project`/`--solution` and positional module filters must coexist in the
   CLI surface (ADR-0012).
+
+## Amendment: `.slnx` solutions
+
+Discovery also accepts the XML solution format `.slnx`. It looks for
+exactly one `*.sln` or `*.slnx` in the current directory, ignoring the case
+of the extension. A `.sln` next to a `.slnx` of the same name, as
+`dotnet sln migrate` leaves them, resolves to the `.slnx`; any other
+combination of several solution files is ambiguous. `--solution` accepts
+either format. The coverage run names the solution (ADR-0005).

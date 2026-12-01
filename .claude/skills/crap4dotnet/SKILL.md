@@ -27,8 +27,8 @@ No project-file changes are required beyond the test SDK packages your projects 
 ## Usage
 
 ```bash
-# Analyze the whole solution: discovers a .sln in cwd, runs
-# `dotnet test --collect:"XPlat Code Coverage"`, prints a report
+# Analyze the whole solution: discovers the single .sln or .slnx in cwd, runs
+# `dotnet test <solution> --collect:"XPlat Code Coverage"`, prints a report
 crap4dotnet
 
 # Point at a solution explicitly
@@ -47,7 +47,9 @@ crap4dotnet --use-existing-coverage --coverage-path TestResults/coverage.cobertu
 crap4dotnet --use-existing-coverage --lcov coverage.lcov
 
 # Use a non-standard coverage-collection command
-crap4dotnet --coverage-command "dotnet test --collect:'XPlat Code Coverage' --filter Category=Unit"
+# The command runs as given, in cmd.exe on Windows and /bin/sh elsewhere:
+# use double quotes inside it, never single quotes (cmd.exe keeps them literally)
+crap4dotnet --coverage-command 'dotnet test --collect:"XPlat Code Coverage" --filter Category=Unit'
 
 # Fail (exit 2) if any member's cognitive complexity is above 15, or above n
 crap4dotnet --cognitive-threshold
@@ -68,7 +70,7 @@ crap4dotnet --min-crap 10
 crap4dotnet --help
 ```
 
-By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs `dotnet test --collect:"XPlat Code Coverage"` (or your `--coverage-command`), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no `coverage.cobertura.xml` was produced.
+By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs `dotnet test <solution> --collect:"XPlat Code Coverage"` (or your `--coverage-command`, passed to the shell as typed), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no `coverage.cobertura.xml` was produced.
 
 #### Where crap4dotnet looks for coverage
 
@@ -109,7 +111,7 @@ Every entry in `.metrics/crap.json` has `filePath` (relative to the solution roo
 
 Members without coverage data have no CRAP score: the gate skips them, they show `N/A` / `coverage: null`, and stderr ends with `gate: skipped <n> members without coverage data`. A non-test project with no entry at all in the coverage report is an error (exit code 1). This check runs on every run, also with `--use-existing-coverage` or `--coverage-command`, and not only when a gate is on.
 
-To exclude code from coverage, use `[ExcludeFromCodeCoverage]` or a Coverlet runsettings filter such as `ExcludeByFile`. `dotnet test` does not load a `.runsettings` file by itself, so pass it: `--coverage-command "dotnet test --collect:'XPlat Code Coverage' --settings coverage.runsettings"`, or set `RunSettingsFilePath` in the test project.
+To exclude code from coverage, use `[ExcludeFromCodeCoverage]` or a Coverlet runsettings filter such as `ExcludeByFile`. `dotnet test` does not load a `.runsettings` file by itself, so pass it: `--coverage-command 'dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings'`, or set `RunSettingsFilePath` in the test project.
 
 `Cov%`/`CRAP` show `N/A` (not `0%`) when no coverage data could be matched to a method's line range — never mistake "unknown" for "untested".
 
@@ -125,8 +127,8 @@ For `Cog`, SonarQube's default limit is 15 per member; above that, the member is
 
 ## How It Works
 
-1. Deletes stale `TestResults` output and runs `dotnet test --collect:"XPlat Code Coverage"` (or a custom `--coverage-command`)
-2. Discovers a `.sln` (or uses `--project`/`--solution`), enumerates projects, excludes test projects by `<PackageReference>`
+1. Deletes stale `TestResults` output and runs `dotnet test <solution> --collect:"XPlat Code Coverage"` (or a custom `--coverage-command`)
+2. Discovers the single `.sln` or `.slnx`, preferring a `.slnx` over a `.sln` of the same name (or uses `--project`/`--solution`), enumerates projects, excludes test projects by `<PackageReference>`
 3. Parses every remaining `.cs` file with Roslyn; scores methods, constructors, local functions, and branching property accessors (trivial auto-properties are skipped)
 4. Counts decision points: `if`/`else if`, `while`, `do-while`, `for`, `foreach`, each `switch` case label, each `switch` expression arm, `catch` clauses, `&&`/`||`, ternary `?:` (`??` is explicitly excluded; lambda bodies count toward their enclosing method, local functions get their own entry)
 5. Reads Cobertura XML (default) or LCOV (`--lcov`) per-line coverage; if a solution's test suite spans multiple test projects, **all** discovered `coverage.cobertura.xml` reports are merged (max hit count per line) rather than only the newest one being used

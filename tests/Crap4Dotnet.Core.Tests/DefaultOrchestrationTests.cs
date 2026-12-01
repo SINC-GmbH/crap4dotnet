@@ -10,6 +10,33 @@ public class DefaultOrchestrationTests
     private static string FixtureCoberturaContent =>
         File.ReadAllText(RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"));
 
+    // The fake writes no report, so the run fails after the command; only
+    // the command matters here, and the shared fixture folder stays untouched.
+    [Fact]
+    public void Run_WithoutCoverageCommand_NamesTheSolutionInTheDefaultCommand()
+    {
+        var runner = new FakeTestCommandRunner();
+
+        var options = new RunOptions
+        {
+            SolutionPath = SolutionPath,
+            UseExistingCoverage = false,
+            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
+        };
+
+        try
+        {
+            Runner.Run(options, TextWriter.Null, TextWriter.Null, runner);
+
+            Assert.Null(runner.LastTestCommand!.ShellCommand);
+            Assert.Equal(["test", "FixtureSolution.sln", "--collect:XPlat Code Coverage"], runner.LastTestCommand.DotnetArguments);
+        }
+        finally
+        {
+            File.Delete(options.MetricsOutputPath);
+        }
+    }
+
     [Fact]
     public void Run_ByDefault_InvokesConfiguredCommandAndUsesDiscoveredCoverage()
     {
@@ -36,7 +63,7 @@ public class DefaultOrchestrationTests
             var exitCode = Runner.Run(options, stdout, TextWriter.Null, runner);
 
             Assert.Equal(0, exitCode);
-            Assert.Equal("custom test command", runner.LastCommand);
+            Assert.Equal("custom test command", runner.LastTestCommand!.ShellCommand);
             Assert.Contains("TrivialMethod", stdout.ToString());
             Assert.True(File.Exists(options.MetricsOutputPath));
         }

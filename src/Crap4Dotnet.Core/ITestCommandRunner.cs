@@ -2,5 +2,5 @@ namespace Crap4Dotnet.Core;
 
 public interface ITestCommandRunner
 {
-    int Run(string command, string workingDirectory);
+    int Run(TestCommand command, string workingDirectory);
 }
