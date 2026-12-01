@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: >
           dotnet run --project src/Crap4Dotnet.Cli --configuration Release --
-          --crap-threshold 5 --cognitive-threshold 10
+          --crap-threshold 5 --cognitive-threshold 7
           | tee qa-report.txt
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

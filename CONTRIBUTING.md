@@ -21,11 +21,11 @@ All tests must pass before you open a pull request.
 Two jobs run next to `build`:
 
 - `qa` runs the tool on its own solution. A member with a CRAP score above 5
-  or a cognitive complexity above 10 fails the job (a score of exactly 5.0
+  or a cognitive complexity above 7 fails the job (a score of exactly 5.0
   passes). Run the same check locally:
 
   ```bash
-  dotnet run --project src/Crap4Dotnet.Cli -- --crap-threshold 5 --cognitive-threshold 10
+  dotnet run --project src/Crap4Dotnet.Cli -- --crap-threshold 5 --cognitive-threshold 7
   ```
 
   The report and `.metrics/crap.json` are attached to the run as the
