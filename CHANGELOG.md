@@ -9,6 +9,8 @@ project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - NuGet package description.
+- GitHub release for every `v*` tag, with the `.nupkg` attached and the
+  notes taken from this file.
 
 ### Changed
 
