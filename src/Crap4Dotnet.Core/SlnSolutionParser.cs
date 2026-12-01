@@ -2,13 +2,9 @@ using System.Text.RegularExpressions;
 
 namespace Crap4Dotnet.Core;
 
-/// <summary>
-/// Reads the classic .sln text format: one
-/// <c>Project("{type}") = "Name", "path", "{id}"</c> line per project.
-/// </summary>
+/// <summary>Classic .sln text format.</summary>
 public sealed partial class SlnSolutionParser : ISolutionParser
 {
-    /// <inheritdoc/>
     public IReadOnlyList<string> GetProjectPaths(string solutionPath) =>
         SolutionParser.ToFullCsprojPaths(
             solutionPath,

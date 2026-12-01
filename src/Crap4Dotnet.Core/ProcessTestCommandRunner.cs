@@ -27,13 +27,8 @@ public sealed class ProcessTestCommandRunner : ITestCommandRunner
     }
 
     /// <summary>
-    /// Starts the shell with <paramref name="commandLine"/> unchanged.
+    /// On Windows not via ArgumentList, which escapes quotes as <c>\"</c>; cmd.exe does not understand that.
     /// </summary>
-    /// <remarks>
-    /// On Windows the line does not go into <see cref="ProcessStartInfo.ArgumentList"/>,
-    /// which would escape its quotes as <c>\"</c>, a form <c>cmd.exe</c> does not
-    /// understand. <c>cmd /s /c "&lt;line&gt;"</c> strips only the outer quotes.
-    /// </remarks>
     private static ProcessStartInfo ShellStartInfo(string commandLine)
     {
         if (OperatingSystem.IsWindows())

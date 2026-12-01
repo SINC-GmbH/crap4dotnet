@@ -279,22 +279,13 @@ public static class Runner
         return new CoverageResolution(CoberturaParser.Parse(coveragePaths.Select(File.ReadAllText)), null);
     }
 
-    /// <summary>
-    /// Returns the custom <c>--coverage-command</c> as a shell command, exactly as
-    /// typed, or else the default command. Quoting a custom command is the
-    /// caller's job.
-    /// </summary>
+    /// <summary>A custom command runs in the shell exactly as typed; quoting is the caller's job.</summary>
     private static TestCommand SelectCoverageCommand(RunOptions options, string? solutionPath) =>
         options.CoverageCommand is { } customCommand ? TestCommand.Shell(customCommand) : DefaultCoverageCommand(solutionPath);
 
     /// <summary>
-    /// Builds the default coverage command, a direct <c>dotnet test</c> call.
+    /// Names the solution: <c>dotnet test</c> fails without one next to both a .sln and a .slnx (ADR-0005).
     /// </summary>
-    /// <param name="solutionPath">
-    /// The analyzed solution, or <see langword="null"/> with only <c>--project</c>.
-    /// It is named explicitly, because <c>dotnet test</c> without one fails in a
-    /// folder that holds both a .sln and a .slnx (ADR-0005).
-    /// </param>
     internal static TestCommand DefaultCoverageCommand(string? solutionPath) =>
         solutionPath is not null
             ? TestCommand.Dotnet("test", Path.GetFileName(solutionPath), "--collect:XPlat Code Coverage")
@@ -447,15 +438,7 @@ public static class Runner
             ns.Contains(filter, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// Finds the solution file in <paramref name="directory"/>.
-    /// </summary>
-    /// <returns>
-    /// The only .sln or .slnx file, or the .slnx when a .sln of the same name
-    /// sits next to it, as <c>dotnet sln migrate</c> leaves them;
-    /// <see langword="null"/> for none or an ambiguous set. Extensions match
-    /// regardless of case, also on Linux.
-    /// </returns>
+    /// <summary>The only .sln or .slnx, or the .slnx of a same-named pair; otherwise null.</summary>
     internal static string? DiscoverSolution(string directory)
     {
         var solutionFiles = Directory.GetFiles(directory)
@@ -474,10 +457,6 @@ public static class Runner
         extension.Equals(".sln", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".slnx", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Returns the .slnx of a .sln/.slnx pair with the same name, or
-    /// <see langword="null"/> for any other pair.
-    /// </summary>
     private static string? MigratedSlnx(List<string> solutionFiles)
     {
         var slnxFiles = solutionFiles.Where(path => Path.GetExtension(path).Equals(".slnx", StringComparison.OrdinalIgnoreCase)).ToList();
