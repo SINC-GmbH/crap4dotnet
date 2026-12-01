@@ -203,7 +203,7 @@ public static class Runner
 
         if (solutionPath is not null)
         {
-            projectPaths.AddRange(SolutionParser.GetProjectPaths(solutionPath));
+            projectPaths.AddRange(SolutionParser.For(solutionPath).GetProjectPaths(solutionPath));
         }
 
         return projectPaths

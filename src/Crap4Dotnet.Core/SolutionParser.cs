@@ -1,42 +1,23 @@
-using System.Text.RegularExpressions;
-using System.Xml.Linq;
-
 namespace Crap4Dotnet.Core;
 
-public static partial class SolutionParser
+public static class SolutionParser
 {
-    public static IReadOnlyList<string> GetProjectPaths(string solutionPath)
+    // The XML format `.slnx` or the classic `.sln`, by extension.
+    public static ISolutionParser For(string solutionPath) =>
+        solutionPath.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
+            ? new SlnxSolutionParser()
+            : new SlnSolutionParser();
+
+    // Turns the project paths a solution file lists, relative to its folder
+    // and with either separator, into full .csproj paths.
+    internal static IReadOnlyList<string> ToFullCsprojPaths(string solutionPath, IEnumerable<string> relativeProjectPaths)
     {
         var solutionDirectory = Path.GetDirectoryName(Path.GetFullPath(solutionPath))!;
-        var content = File.ReadAllText(solutionPath);
 
-        return ReadRelativeProjectPaths(solutionPath, content)
+        return relativeProjectPaths
             .Select(relativePath => Path.GetFullPath(Path.Combine(solutionDirectory, relativePath.Replace('\\', Path.DirectorySeparatorChar))))
             .Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
             .Distinct()
             .ToList();
     }
-
-    private static IEnumerable<string> ReadRelativeProjectPaths(string solutionPath, string content) =>
-        IsSlnx(solutionPath)
-            ? ReadSlnxProjectPaths(solutionPath, content)
-            : ProjectLineRegex().Matches(content).Select(match => match.Groups[1].Value);
-
-    private static List<string> ReadSlnxProjectPaths(string solutionPath, string content)
-    {
-        try
-        {
-            return XDocument.Parse(content).Descendants("Project").Select(element => element.Attribute("Path")?.Value).OfType<string>().ToList();
-        }
-        catch (System.Xml.XmlException ex)
-        {
-            throw new InvalidOperationException($"invalid solution file {solutionPath}: {ex.Message}", ex);
-        }
-    }
-
-    private static bool IsSlnx(string solutionPath) =>
-        solutionPath.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase);
-
-    [GeneratedRegex("Project\\(\"\\{[0-9A-Fa-f-]+\\}\"\\)\\s*=\\s*\"[^\"]+\",\\s*\"([^\"]+\\.csproj)\"")]
-    private static partial Regex ProjectLineRegex();
 }
