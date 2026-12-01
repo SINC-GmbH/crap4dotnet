@@ -22,8 +22,9 @@ Four modules, split into `complexity`/`coverage`/`crap`/`core`:
   (`--lcov`) into per-line coverage, aggregated over a member's line range.
 - `Crap4Dotnet.Crap` — CRAP formula (`CC² × (1-cov)³ + CC`), sorting,
   report formatting (table + JSON).
-- `Crap4Dotnet.Core` — orchestration: runs `dotnet test --collect:"XPlat
-  Code Coverage"`, discovers solution/projects, joins complexity + coverage,
+- `Crap4Dotnet.Core` — orchestration: runs `dotnet test` with coverage
+  (`--collect:"XPlat Code Coverage"` under VSTest, `--coverage` under
+  Microsoft.Testing.Platform per `global.json`), discovers solution/projects, joins complexity + coverage,
   writes `.metrics/crap.json`.
 
 Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
@@ -38,8 +39,9 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 - Lambda bodies count toward their enclosing member's complexity; local
   functions get their own report entry.
 - Test projects are excluded by `<PackageReference>` to a test SDK package
-  (`Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`), not
-  by naming convention.
+  (`Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`,
+  `TUnit`, `TUnit.Core`, `TUnit.Engine`) or by `<IsTestProject>true` in the
+  `.csproj`, not by naming convention (ADR-0011).
 - Cognitive complexity (`Cog` column) follows sonar-dotnet's S3776
   implementation where it differs from the SonarSource whitepaper; the rules
   and the five known deviations are in ADR-0015. Change the ADR together

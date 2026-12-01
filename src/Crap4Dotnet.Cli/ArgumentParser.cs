@@ -13,9 +13,11 @@ public static class ArgumentParser
           -s, --solution <path>         Path to a .sln or .slnx. Default: discover one in cwd.
               --use-existing-coverage   Skip running `dotnet test`; use existing coverage files.
               --coverage-path <path>    Cobertura XML file, or directory searched for *.cobertura.xml. May be repeated;
-                                        all reports are merged. Default: all **/TestResults/**/coverage.cobertura.xml.
+                                        all reports are merged. Default: all **/TestResults/**/*.cobertura.xml.
               --lcov <path>             Read LCOV instead of Cobertura.
-              --coverage-command <cmd>  Custom command to run instead of `dotnet test <solution> --collect:"XPlat Code Coverage"`.
+              --coverage-command <cmd>  Custom command to run instead of the default `dotnet test` coverage run
+                                        (VSTest `--collect:"XPlat Code Coverage"`, or `--coverage` under
+                                        Microsoft.Testing.Platform per global.json).
                                         Passed to the shell (cmd /c or sh -c) as given.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
               --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
