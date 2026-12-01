@@ -11,7 +11,7 @@ public class CrapGateTests
         {
             ProjectPaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureApp/FixtureApp.csproj")],
             UseExistingCoverage = true,
-            CoveragePath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
+            CoveragePaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")],
             MetricsOutputPath = metricsPath,
             ModuleFilters = moduleFilters,
             CrapThreshold = crapThreshold,

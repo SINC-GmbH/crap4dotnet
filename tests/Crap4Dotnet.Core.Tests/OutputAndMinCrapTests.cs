@@ -11,7 +11,7 @@ public class OutputAndMinCrapTests
         {
             ProjectPaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureApp/FixtureApp.csproj")],
             UseExistingCoverage = true,
-            CoveragePath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
+            CoveragePaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")],
             MetricsOutputPath = metricsPath,
             MinCrap = minCrap,
             CognitiveThreshold = cognitiveThreshold,
@@ -78,7 +78,7 @@ public class OutputAndMinCrapTests
         {
             ProjectPaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureApp/FixtureApp.csproj")],
             UseExistingCoverage = true,
-            CoveragePath = coberturaWithoutCoverage,
+            CoveragePaths = [coberturaWithoutCoverage],
             MetricsOutputPath = metricsPath,
             MinCrap = 1000,
         };

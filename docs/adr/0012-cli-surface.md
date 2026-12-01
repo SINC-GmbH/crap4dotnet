@@ -51,3 +51,5 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
   `--output` and `--min-crap` with them. None has a counterpart in crap4clj.
 - `--solution` accepts the XML solution format `.slnx` as well (ADR-0006).
 - The default command that `--coverage-command` replaces is described in ADR-0005; the help output is the current text.
+- `--coverage-path` may be repeated and accepts a directory, which is
+  searched for `*.cobertura.xml`. All reports found are merged.

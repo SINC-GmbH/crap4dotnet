@@ -42,7 +42,7 @@ public class ArgumentParserTests
         var result = ArgumentParser.Parse(["--use-existing-coverage", "--coverage-path", "a.xml"]);
 
         Assert.True(result.Options!.UseExistingCoverage);
-        Assert.Equal("a.xml", result.Options.CoveragePath);
+        Assert.Equal(["a.xml"], result.Options.CoveragePaths);
     }
 
     [Fact]
@@ -93,6 +93,14 @@ public class ArgumentParserTests
     }
 
     [Fact]
+    public void CoveragePath_IsRepeatable()
+    {
+        var result = ArgumentParser.Parse(["--use-existing-coverage", "--coverage-path", "a.xml", "--coverage-path", "reports"]);
+
+        Assert.Equal(["a.xml", "reports"], result.Options!.CoveragePaths);
+    }
+
+    [Fact]
     public void CoveragePathAndLcov_AreMutuallyExclusive()
     {
         var result = ArgumentParser.Parse(["--use-existing-coverage", "--coverage-path", "a.xml", "--lcov", "b.lcov"]);
@@ -114,7 +122,7 @@ public class ArgumentParserTests
         var result = ArgumentParser.Parse(["--coverage-path", "a.xml", "--coverage-command", "echo hi"]);
 
         Assert.Null(result.ErrorMessage);
-        Assert.Equal("a.xml", result.Options!.CoveragePath);
+        Assert.Equal(["a.xml"], result.Options!.CoveragePaths);
     }
 
     [Fact]

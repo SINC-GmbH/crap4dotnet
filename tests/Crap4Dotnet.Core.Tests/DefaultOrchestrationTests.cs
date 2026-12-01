@@ -194,7 +194,7 @@ public class DefaultOrchestrationTests
         {
             SolutionPath = SolutionPath,
             UseExistingCoverage = true,
-            CoveragePath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
+            CoveragePaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")],
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
         };
 

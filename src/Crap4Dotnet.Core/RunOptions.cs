@@ -10,7 +10,8 @@ public sealed class RunOptions
 
     public required bool UseExistingCoverage { get; init; }
 
-    public string? CoveragePath { get; init; }
+    /// <summary>Cobertura files or directories; all reports are merged.</summary>
+    public IReadOnlyList<string> CoveragePaths { get; init; } = [];
 
     public string? LcovPath { get; init; }
 

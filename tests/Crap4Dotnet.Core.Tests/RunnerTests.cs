@@ -13,7 +13,7 @@ public class RunnerTests
         {
             ProjectPaths = [projectPath],
             UseExistingCoverage = true,
-            CoveragePath = coveragePath,
+            CoveragePaths = [coveragePath],
             MetricsOutputPath = metricsPath,
         };
 

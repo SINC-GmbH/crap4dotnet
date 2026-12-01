@@ -233,9 +233,9 @@ public static class Runner
             return RunCoverageCommandAndDiscover(options, solutionPath, testCommandRunner, stderr);
         }
 
-        if (options.CoveragePath is not null)
+        if (options.CoveragePaths.Count > 0)
         {
-            return new CoverageResolution(CoberturaParser.Parse(File.ReadAllText(options.CoveragePath)), null);
+            return ReadExplicitCoverage(options.CoveragePaths, stderr);
         }
 
         if (options.LcovPath is not null)
@@ -328,6 +328,28 @@ public static class Runner
 
         return null;
     }
+
+    private static CoverageResolution ReadExplicitCoverage(IReadOnlyList<string> coveragePaths, TextWriter stderr)
+    {
+        var missingPath = coveragePaths.FirstOrDefault(path => !Directory.Exists(path) && !File.Exists(path));
+        if (missingPath is not null)
+        {
+            stderr.WriteLine($"error: coverage path not found: {missingPath}");
+            return new CoverageResolution(null, 1);
+        }
+
+        var files = coveragePaths.SelectMany(ExpandCoveragePath).ToList();
+        if (files.Count == 0)
+        {
+            stderr.WriteLine($"error: no *.cobertura.xml found in {string.Join(", ", coveragePaths)}");
+            return new CoverageResolution(null, 1);
+        }
+
+        return new CoverageResolution(CoberturaParser.Parse(files.Select(File.ReadAllText)), null);
+    }
+
+    private static IEnumerable<string> ExpandCoveragePath(string path) =>
+        Directory.Exists(path) ? EnumerateCoberturaFiles(path) : [path];
 
     private static List<LocatedEntry> BuildEntries(
         RunOptions options, string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
@@ -480,4 +502,9 @@ public static class Runner
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToList();
     }
+
+    private static IEnumerable<string> EnumerateCoberturaFiles(string directory) =>
+        Directory
+            .EnumerateFiles(directory, "*.cobertura.xml", SearchOption.AllDirectories)
+            .OrderBy(path => path, StringComparer.Ordinal);
 }
