@@ -1,9 +1,14 @@
 namespace Crap4Dotnet.Core;
 
-// Reads the C# projects of a solution file. `SolutionParser.For` picks the
-// implementation for the file's format.
+/// <summary>
+/// Reads the C# projects of a solution file. <see cref="SolutionParser.For"/>
+/// picks the implementation for the file's format.
+/// </summary>
 public interface ISolutionParser
 {
-    // Full paths of the solution's .csproj projects, without duplicates.
+    /// <summary>
+    /// Returns the full paths of the solution's .csproj projects, without duplicates.
+    /// </summary>
+    /// <param name="solutionPath">Path of the solution file.</param>
     IReadOnlyList<string> GetProjectPaths(string solutionPath);
 }
