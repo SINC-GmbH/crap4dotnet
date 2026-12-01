@@ -6,6 +6,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## 1.3.3 - 2026-12-01
 
+### Added
+
+- NuGet package description.
+
 ### Changed
 
 - The NuGet package ID is now `SincGmbH.Crap4Dotnet` (ADR-0018), because
