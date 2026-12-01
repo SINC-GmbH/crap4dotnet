@@ -101,6 +101,14 @@ public class ArgumentParserTests
     }
 
     [Fact]
+    public void Exclude_IsRepeatable()
+    {
+        var result = ArgumentParser.Parse(["--exclude", "**/Migrations/**", "--exclude", "tests/**"]);
+
+        Assert.Equal(["**/Migrations/**", "tests/**"], result.Options!.Excludes);
+    }
+
+    [Fact]
     public void CoveragePathAndLcov_AreMutuallyExclusive()
     {
         var result = ArgumentParser.Parse(["--use-existing-coverage", "--coverage-path", "a.xml", "--lcov", "b.lcov"]);

@@ -44,3 +44,10 @@ of the extension. A `.sln` next to a `.slnx` of the same name, as
 `dotnet sln migrate` leaves them, resolves to the `.slnx`; any other
 combination of several solution files is ambiguous. `--solution` accepts
 either format. The coverage run names the solution (ADR-0005).
+
+## Amendment: empty runs fail
+
+A run with nothing to analyze fails with exit code 1 instead of printing an
+empty report: no single solution found and no `--solution`/`--project`
+given, every project a test project or excluded (ADR-0019), or no member
+left after generated code, excludes and module filters.

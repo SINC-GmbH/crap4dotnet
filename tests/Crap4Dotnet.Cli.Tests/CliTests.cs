@@ -89,8 +89,9 @@ public class CliTests
                 "--coverage-path", coveragePath,
                 "NoSuchModule");
 
-            Assert.Equal(0, noMatchResult.ExitCode);
+            Assert.Equal(1, noMatchResult.ExitCode);
             Assert.DoesNotContain("TrivialMethod", noMatchResult.Stdout);
+            Assert.Contains("error: no members to report", noMatchResult.Stderr);
         }
         finally
         {
