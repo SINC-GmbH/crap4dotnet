@@ -10,6 +10,24 @@ internal sealed class FixtureCopy : IDisposable
 
     public FixtureCopy()
     {
+        try
+        {
+            CopyFixture();
+        }
+        catch
+        {
+            // A constructor that throws gets no Dispose call.
+            if (Directory.Exists(Root))
+            {
+                Directory.Delete(Root, recursive: true);
+            }
+
+            throw;
+        }
+    }
+
+    private void CopyFixture()
+    {
         var source = RepoPaths.Resolve("tests/fixtures/FixtureSolution");
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
