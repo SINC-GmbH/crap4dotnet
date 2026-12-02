@@ -70,6 +70,8 @@ public class CognitiveGateTests
     {
         var result = RunFixture(cognitiveThreshold: 0, "NoSuchModule");
 
-        Assert.Equal(0, result.ExitCode);
+        // Nothing is left to report, which is an error of its own, not a gate failure.
+        Assert.Equal(1, result.ExitCode);
+        Assert.DoesNotContain("gate:", result.Stderr);
     }
 }

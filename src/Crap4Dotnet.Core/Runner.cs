@@ -15,22 +15,13 @@ public static class Runner
             return baselineExitCode;
         }
 
-        var solutionPath = ResolveSolutionPath(options);
-        var projectPaths = ResolveProjectPaths(options, solutionPath);
-
-        var coverageResolution = ResolveCoverage(options, solutionPath, testCommandRunner, stderr);
-        if (coverageResolution.ExitCode is { } exitCode)
+        var analysis = Analyze(options, testCommandRunner, stderr);
+        if (analysis.ExitCode is { } analysisExitCode)
         {
-            return exitCode;
+            return analysisExitCode;
         }
 
-        if (FindProjectWithoutCoverage(solutionPath, projectPaths, coverageResolution.CoverageData!) is { } uncovered)
-        {
-            stderr.WriteLine($"error: no coverage data found for project {uncovered}");
-            return 1;
-        }
-
-        var entries = BuildEntries(options, solutionPath, projectPaths, coverageResolution.CoverageData!, stderr);
+        var entries = analysis.Entries!;
         var crapOffenders = FindCrapOffenders(options.CrapThreshold, entries, baselineLoad.Scores);
         WriteReport(options, entries.Select(e => e.Entry), stdout, BuildSummary(options, entries, crapOffenders));
 
@@ -44,6 +35,49 @@ public static class Runner
     }
 
     private static int GateExitCode(int offenderCount) => offenderCount > 0 ? 2 : 0;
+
+    private readonly record struct Analysis(List<LocatedEntry>? Entries, int? ExitCode);
+
+    private static Analysis Analyze(RunOptions options, ITestCommandRunner? testCommandRunner, TextWriter stderr)
+    {
+        var solutionPath = ResolveSolutionPath(options);
+        var analysisRoot = ResolveCoverageRoot(solutionPath);
+        var scope = new AnalysisScope(analysisRoot, new ExcludeMatcher(ConfigFile.ReadExcludes(analysisRoot).Concat(options.Excludes)));
+        var projectPaths = ResolveProjectPaths(options, solutionPath, scope);
+
+        if (projectPaths.Count == 0)
+        {
+            stderr.WriteLine($"error: no projects to analyze; found no single *.sln or *.slnx in {analysisRoot}, or every project is a test project or excluded. Pass -s or -p.");
+            return new Analysis(null, 1);
+        }
+
+        var coverageResolution = ResolveCoverage(options, solutionPath, testCommandRunner, stderr);
+        if (coverageResolution.ExitCode is { } exitCode)
+        {
+            return new Analysis(null, exitCode);
+        }
+
+        return BuildAnalysis(options, solutionPath, scope, projectPaths, coverageResolution.CoverageData!, stderr);
+    }
+
+    private static Analysis BuildAnalysis(
+        RunOptions options, string? solutionPath, AnalysisScope scope, List<string> projectPaths, CoverageData coverageData, TextWriter stderr)
+    {
+        if (FindProjectWithoutCoverage(solutionPath, scope, projectPaths, coverageData) is { } uncovered)
+        {
+            stderr.WriteLine($"error: no coverage data found for project {uncovered}");
+            return new Analysis(null, 1);
+        }
+
+        var entries = BuildEntries(options, solutionPath, scope, projectPaths, coverageData, stderr);
+        if (entries.Count == 0)
+        {
+            stderr.WriteLine("error: no members to report; every source file is generated or excluded, or no member matches the module filters");
+            return new Analysis(null, 1);
+        }
+
+        return new Analysis(entries, null);
+    }
 
     // Members without coverage are skipped by the CRAP gate (ADR-0016); the
     // count keeps coverage exclusions visible.
@@ -197,7 +231,7 @@ public static class Runner
         return DiscoverSolution(Directory.GetCurrentDirectory());
     }
 
-    private static List<string> ResolveProjectPaths(RunOptions options, string? solutionPath)
+    private static List<string> ResolveProjectPaths(RunOptions options, string? solutionPath, AnalysisScope scope)
     {
         var projectPaths = options.ProjectPaths.Select(Path.GetFullPath).ToList();
 
@@ -209,6 +243,7 @@ public static class Runner
         return projectPaths
             .Distinct()
             .Where(path => !TestProjectDetector.IsTestProject(path))
+            .Where(scope.IncludesProject)
             .ToList();
     }
 
@@ -308,7 +343,8 @@ public static class Runner
     // A non-test project with no coverage entry for any of its files means
     // the coverage run is broken (ADR-0016); test projects are already
     // excluded from projectPaths.
-    private static string? FindProjectWithoutCoverage(string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData)
+    private static string? FindProjectWithoutCoverage(
+        string? solutionPath, AnalysisScope scope, IEnumerable<string> projectPaths, CoverageData coverageData)
     {
         foreach (var projectPath in projectPaths)
         {
@@ -317,7 +353,7 @@ public static class Runner
                 ? Path.GetDirectoryName(Path.GetFullPath(solutionPath))!
                 : Path.GetDirectoryName(projectDirectory)!;
 
-            var hasCoverage = EnumerateSourceFiles(projectDirectory).Any(file =>
+            var hasCoverage = EnumerateSourceFiles(projectDirectory, scope).Any(file =>
                 coverageData.HasFile(Path.GetRelativePath(rootDirectory, file).Replace(Path.DirectorySeparatorChar, '/')));
 
             if (!hasCoverage)
@@ -372,20 +408,22 @@ public static class Runner
         Directory.Exists(path) ? EnumerateCoberturaFiles(path) : [path];
 
     private static List<LocatedEntry> BuildEntries(
-        RunOptions options, string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
+        RunOptions options, string? solutionPath, AnalysisScope scope,
+        IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
     {
         var entries = new List<LocatedEntry>();
 
         foreach (var projectPath in projectPaths)
         {
-            entries.AddRange(BuildEntriesForProject(options, solutionPath, projectPath, coverageData, stderr));
+            entries.AddRange(BuildEntriesForProject(options, solutionPath, scope, projectPath, coverageData, stderr));
         }
 
         return entries;
     }
 
     private static IEnumerable<LocatedEntry> BuildEntriesForProject(
-        RunOptions options, string? solutionPath, string projectPath, CoverageData coverageData, TextWriter stderr)
+        RunOptions options, string? solutionPath, AnalysisScope scope,
+        string projectPath, CoverageData coverageData, TextWriter stderr)
     {
         var projectDirectory = Path.GetDirectoryName(projectPath)!;
         var coverageRootDirectory = solutionPath is not null
@@ -393,7 +431,7 @@ public static class Runner
             : Path.GetDirectoryName(projectDirectory)!;
         var projectName = Path.GetFileNameWithoutExtension(projectPath);
 
-        foreach (var file in EnumerateSourceFiles(projectDirectory))
+        foreach (var file in EnumerateSourceFiles(projectDirectory, scope))
         {
             foreach (var entry in BuildEntriesForFile(options, coverageRootDirectory, projectName, file, coverageData, stderr))
             {
@@ -402,16 +440,15 @@ public static class Runner
         }
     }
 
-    private static IEnumerable<string> EnumerateSourceFiles(string projectDirectory)
-    {
-        foreach (var file in Directory.EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories))
-        {
-            if (!IsBuildOutputPath(file))
-            {
-                yield return file;
-            }
-        }
-    }
+    private static IEnumerable<string> EnumerateSourceFiles(string projectDirectory, AnalysisScope scope) =>
+        Directory
+            .EnumerateFiles(projectDirectory, "*.cs", SearchOption.AllDirectories)
+            .Where(file => IsAnalyzedSourceFile(file, scope));
+
+    private static bool IsAnalyzedSourceFile(string file, AnalysisScope scope) =>
+        !IsBuildOutputPath(file) &&
+        !Complexity.GeneratedCodeDetector.IsGeneratedFileName(file) &&
+        scope.IncludesSourceFile(file);
 
     private static bool IsBuildOutputPath(string file) =>
         file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") ||

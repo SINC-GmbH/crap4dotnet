@@ -48,4 +48,4 @@ also contains `TUnit`, `TUnit.Core` and `TUnit.Engine`. A project that sets
 well, because that is the property the SDK itself uses to mark test
 projects. Properties set in `Directory.Build.props` are not evaluated.
 Helper libraries next to the tests (fakes, builders) are not test projects
-by either rule.
+by either rule; leave them out with `--exclude` (ADR-0019).

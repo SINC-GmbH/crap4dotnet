@@ -29,5 +29,8 @@ public sealed class RunOptions
     // Hides table entries with a lower CRAP score; never affects the report file or the gates.
     public double? MinCrap { get; init; }
 
+    /// <summary>Added to the config file's excludes.</summary>
+    public IReadOnlyList<string> Excludes { get; init; } = [];
+
     public string MetricsOutputPath { get; init; } = Path.Combine(".metrics", "crap.json");
 }

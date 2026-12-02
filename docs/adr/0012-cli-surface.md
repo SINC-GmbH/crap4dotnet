@@ -53,3 +53,4 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
 - The default command that `--coverage-command` replaces is described in ADR-0005; the help output is the current text.
 - `--coverage-path` may be repeated and accepts a directory, which is
   searched for `*.cobertura.xml`. All reports found are merged.
+- `--exclude <glob>` (repeatable) was added by ADR-0019.
