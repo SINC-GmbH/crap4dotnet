@@ -22,7 +22,7 @@ public class BaselineTests
         {
             ProjectPaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureApp/FixtureApp.csproj")],
             UseExistingCoverage = true,
-            CoveragePath = coveragePath ?? RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
+            CoveragePaths = [coveragePath ?? RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")],
             MetricsOutputPath = Path.Combine(directory, "after.json"),
             CrapThreshold = threshold,
             BaselinePath = path,

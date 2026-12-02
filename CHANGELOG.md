@@ -14,6 +14,10 @@ project uses [Semantic Versioning](https://semver.org/).
   only.
 - `.slnx` solutions: discovered in the current directory and accepted by
   `--solution`. Next to a `.sln` of the same name, the `.slnx` wins.
+- `--coverage-path` may be repeated and accepts a directory, which is
+  searched recursively for `*.cobertura.xml`. All reports are merged, as
+  discovered reports already were. A path that does not exist fails the run
+  with exit code 1.
 
 ### Changed
 

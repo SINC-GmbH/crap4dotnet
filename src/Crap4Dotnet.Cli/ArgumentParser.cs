@@ -11,8 +11,9 @@ public static class ArgumentParser
           -h, --help                    Show this help text.
           -p, --project <path>          Path to a .csproj. May be repeated.
           -s, --solution <path>         Path to a .sln or .slnx. Default: discover one in cwd.
-              --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
-              --coverage-path <path>    Cobertura XML to read. Default: all **/TestResults/**/coverage.cobertura.xml, merged.
+              --use-existing-coverage   Skip running `dotnet test`; use existing coverage files.
+              --coverage-path <path>    Cobertura XML file, or directory searched for *.cobertura.xml. May be repeated;
+                                        all reports are merged. Default: all **/TestResults/**/coverage.cobertura.xml.
               --lcov <path>             Read LCOV instead of Cobertura.
               --coverage-command <cmd>  Custom command to run instead of `dotnet test <solution> --collect:"XPlat Code Coverage"`.
                                         Passed to the shell (cmd /c or sh -c) as given.
@@ -32,7 +33,7 @@ public static class ArgumentParser
         ["-s"] = (o, c) => o.SolutionPath = c.TakeNext("-s/--solution"),
         ["--solution"] = (o, c) => o.SolutionPath = c.TakeNext("-s/--solution"),
         ["--use-existing-coverage"] = (o, _) => o.UseExistingCoverage = true,
-        ["--coverage-path"] = (o, c) => o.CoveragePath = c.TakeNext("--coverage-path"),
+        ["--coverage-path"] = (o, c) => o.CoveragePaths.Add(c.TakeNext("--coverage-path")),
         ["--lcov"] = (o, c) => o.LcovPath = c.TakeNext("--lcov"),
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
         ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeThreshold(c, "--cognitive-threshold", DefaultCognitiveThreshold),
@@ -158,13 +159,13 @@ public static class ArgumentParser
     }
 
     private static bool BothCoverageSourcesGiven(MutableOptions options) =>
-        options.CoveragePath is not null && options.LcovPath is not null;
+        options.CoveragePaths.Count > 0 && options.LcovPath is not null;
 
     private static bool RequiresUseExistingCoverageOrCommand(MutableOptions options) =>
         HasExplicitCoveragePath(options) && !options.UseExistingCoverage && options.CoverageCommand is null;
 
     private static bool HasExplicitCoveragePath(MutableOptions options) =>
-        options.CoveragePath is not null || options.LcovPath is not null;
+        options.CoveragePaths.Count > 0 || options.LcovPath is not null;
 
     private static RunOptions ToRunOptions(MutableOptions options) => new()
     {
@@ -172,7 +173,7 @@ public static class ArgumentParser
         SolutionPath = options.SolutionPath,
         ModuleFilters = options.ModuleFilters,
         UseExistingCoverage = options.UseExistingCoverage,
-        CoveragePath = options.CoveragePath,
+        CoveragePaths = options.CoveragePaths,
         LcovPath = options.LcovPath,
         CoverageCommand = options.CoverageCommand,
         CognitiveThreshold = options.CognitiveThreshold,
@@ -186,7 +187,7 @@ public static class ArgumentParser
     {
         public List<string> ProjectPaths { get; } = [];
         public string? SolutionPath { get; set; }
-        public string? CoveragePath { get; set; }
+        public List<string> CoveragePaths { get; } = [];
         public string? LcovPath { get; set; }
         public string? CoverageCommand { get; set; }
         public bool UseExistingCoverage { get; set; }

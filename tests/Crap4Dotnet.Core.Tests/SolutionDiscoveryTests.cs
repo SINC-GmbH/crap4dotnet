@@ -12,7 +12,7 @@ public class SolutionDiscoveryTests
         {
             SolutionPath = SolutionPath,
             UseExistingCoverage = true,
-            CoveragePath = CoveragePath,
+            CoveragePaths = [CoveragePath],
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
         };
 
@@ -40,7 +40,7 @@ public class SolutionDiscoveryTests
             SolutionPath = SolutionPath,
             ModuleFilters = ["FixtureApp"],
             UseExistingCoverage = true,
-            CoveragePath = CoveragePath,
+            CoveragePaths = [CoveragePath],
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
         };
 
@@ -49,7 +49,7 @@ public class SolutionDiscoveryTests
             SolutionPath = SolutionPath,
             ModuleFilters = ["NoSuchModule"],
             UseExistingCoverage = true,
-            CoveragePath = CoveragePath,
+            CoveragePaths = [CoveragePath],
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
         };
 
