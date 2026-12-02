@@ -38,3 +38,14 @@ Exclude a project from analysis if its `.csproj` contains a
 - Requires parsing `.csproj` XML for `<PackageReference Include="...">`
   elements as part of solution project enumeration (ADR-0006), rather than
   a simple string match on the project path.
+
+## Amendment: TUnit and `IsTestProject`
+
+TUnit test projects on Microsoft.Testing.Platform reference neither
+`Microsoft.NET.Test.Sdk` nor any of the other listed packages. The list now
+also contains `TUnit`, `TUnit.Core` and `TUnit.Engine`. A project that sets
+`<IsTestProject>true</IsTestProject>` in its own `.csproj` is excluded as
+well, because that is the property the SDK itself uses to mark test
+projects. Properties set in `Directory.Build.props` are not evaluated.
+Helper libraries next to the tests (fakes, builders) are not test projects
+by either rule.

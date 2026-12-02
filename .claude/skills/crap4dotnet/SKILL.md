@@ -22,13 +22,13 @@ dotnet new tool-manifest   # if the repo doesn't have one yet
 dotnet tool install SincGmbH.Crap4Dotnet
 ```
 
-No project-file changes are required beyond the test SDK packages your projects already reference — crap4dotnet auto-excludes any project whose `.csproj` references `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, or `MSTest.TestFramework`.
+No project-file changes are required beyond the test SDK packages your projects already reference — crap4dotnet auto-excludes any project whose `.csproj` references `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`, `TUnit`, `TUnit.Core` or `TUnit.Engine`, or sets `<IsTestProject>true</IsTestProject>`.
 
 ## Usage
 
 ```bash
 # Analyze the whole solution: discovers the single .sln or .slnx in cwd, runs
-# `dotnet test <solution> --collect:"XPlat Code Coverage"`, prints a report
+# the tests with coverage, prints a report
 crap4dotnet
 
 # Point at a solution explicitly
@@ -70,13 +70,15 @@ crap4dotnet --min-crap 10
 crap4dotnet --help
 ```
 
-By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs `dotnet test <solution> --collect:"XPlat Code Coverage"` (or your `--coverage-command`, passed to the shell as typed), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no `coverage.cobertura.xml` was produced.
+By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResults` output, runs the tests with coverage (or your `--coverage-command`, passed to the shell as typed), and uses the coverage report it produced even if the command exits non-zero (for example because some tests failed), with a warning on stderr. It stops with exit code 1, writing no report, only when no Cobertura report was produced.
+
+The default coverage run depends on the test runner that the nearest `global.json` selects: under VSTest (the default) it is `dotnet test <solution> --collect:"XPlat Code Coverage"`; when `global.json` sets `"test": { "runner": "Microsoft.Testing.Platform" }` it is `dotnet test --solution <solution> --coverage --coverage-output-format cobertura --results-directory TestResults/crap4dotnet`. The test projects then need the `Microsoft.Testing.Extensions.CodeCoverage` extension; TUnit includes it.
 
 #### Where crap4dotnet looks for coverage
 
-Without `--coverage-path`/`--lcov`, crap4dotnet reads **every** file named `coverage.cobertura.xml` whose path has a `TestResults` directory segment, found recursively under the solution directory (the current directory when you use `--project` without a solution). The files are merged. This also applies to `--use-existing-coverage` without a path, and before each run every `TestResults` directory under that root is deleted.
+Without `--coverage-path`/`--lcov`, crap4dotnet reads **every** file named `*.cobertura.xml` (Coverlet's `coverage.cobertura.xml` and Microsoft.Testing.Platform's `<guid>.cobertura.xml`) whose path has a `TestResults` directory segment, found recursively under the solution directory (the current directory when you use `--project` without a solution). The files are merged. This also applies to `--use-existing-coverage` without a path, and before each run every `TestResults` directory under that root is deleted.
 
-So a custom `--coverage-command` must write Cobertura to a file with that exact name inside a `TestResults` folder under the solution directory (the default `XPlat Code Coverage` collector does this). A report with another name or location is ignored, and the run stops with exit code 1 and `no coverage.cobertura.xml found`. For a coverage tool that writes elsewhere (for example a runner other than VSTest), run it yourself and pass the result with `--use-existing-coverage --coverage-path <file>` or `--lcov <file>`. `--coverage-path` may be repeated and may name a directory, which is searched recursively for `*.cobertura.xml`; all reports found are merged.
+So a custom `--coverage-command` must write Cobertura to a file whose name ends in `.cobertura.xml` inside a `TestResults` folder under the solution directory (both default runs do this). A report with another name or location is ignored, and the run stops with exit code 1 and `no *.cobertura.xml found`. For a coverage tool that writes elsewhere, run it yourself and pass the result with `--use-existing-coverage --coverage-path <file>` or `--lcov <file>`. `--coverage-path` may be repeated and may name a directory, which is searched recursively for `*.cobertura.xml`; all reports found are merged.
 
 ### Output
 
@@ -127,11 +129,11 @@ For `Cog`, SonarQube's default limit is 15 per member; above that, the member is
 
 ## How It Works
 
-1. Deletes stale `TestResults` output and runs `dotnet test <solution> --collect:"XPlat Code Coverage"` (or a custom `--coverage-command`)
-2. Discovers the single `.sln` or `.slnx`, preferring a `.slnx` over a `.sln` of the same name (or uses `--project`/`--solution`), enumerates projects, excludes test projects by `<PackageReference>`
+1. Deletes stale `TestResults` output and runs `dotnet test` with coverage for the runner `global.json` selects (or a custom `--coverage-command`)
+2. Discovers the single `.sln` or `.slnx`, preferring a `.slnx` over a `.sln` of the same name (or uses `--project`/`--solution`), enumerates projects, excludes test projects by `<PackageReference>` or `<IsTestProject>true`
 3. Parses every remaining `.cs` file with Roslyn; scores methods, constructors, local functions, and branching property accessors (trivial auto-properties are skipped)
 4. Counts decision points: `if`/`else if`, `while`, `do-while`, `for`, `foreach`, each `switch` case label, each `switch` expression arm, `catch` clauses, `&&`/`||`, ternary `?:` (`??` is explicitly excluded; lambda bodies count toward their enclosing method, local functions get their own entry)
-5. Reads Cobertura XML (default) or LCOV (`--lcov`) per-line coverage; if a solution's test suite spans multiple test projects, **all** discovered `coverage.cobertura.xml` reports are merged (max hit count per line) rather than only the newest one being used
+5. Reads Cobertura XML (default) or LCOV (`--lcov`) per-line coverage; if a solution's test suite spans multiple test projects, **all** discovered `*.cobertura.xml` reports are merged (max hit count per line) rather than only the newest one being used
 6. Computes cognitive complexity per row in a separate walker (ADR-0015): `if`/ternary/`switch`/switch expression/loops/`catch` add 1 + nesting, `goto` adds 1 + nesting, `else`/`else if` add 1, each run of the same `&&`/`||` (or `and`/`or` pattern) adds 1, recursion adds 1; lambdas raise nesting; `when`, `is`/`not` patterns, `??`, `?.` add 0
 7. Applies the CRAP formula: `CC² × (1 - cov)³ + CC`
 8. Sorts by CRAP score descending (N/A last) and prints the table + writes `.metrics/crap.json` (or the `--output` path)
