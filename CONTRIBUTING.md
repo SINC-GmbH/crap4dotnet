@@ -16,6 +16,26 @@ dotnet tool run crap4dotnet # run the packed tool against the current solution
 
 All tests must pass before you open a pull request.
 
+### Checks in a pull request
+
+Two jobs run next to `build`:
+
+- `qa` runs the tool on its own solution. A member with a CRAP score above 5
+  or a cognitive complexity above 7 fails the job (a score of exactly 5.0
+  passes). Run the same check locally:
+
+  ```bash
+  dotnet run --project src/Crap4Dotnet.Cli -- --crap-threshold 5 --cognitive-threshold 7
+  ```
+
+  The report and `.metrics/crap.json` are attached to the run as the
+  artifact `qa-report`.
+- `mutation` runs Stryker.NET once per source project and attaches the HTML
+  reports. It only reports and never fails the pull request. To run it
+  locally, install `dotnet-stryker` (`dotnet tool install --global dotnet-stryker --version 5.1.0`)
+  and run `dotnet stryker --project Crap4Dotnet.Crap.csproj` in
+  `tests/Crap4Dotnet.Crap.Tests` (use the matching names for other projects).
+
 `nuget.config` makes sure that the tool (package ID `SincGmbH.Crap4Dotnet`) is
 restored only from the local `nupkg/` folder.
 When you bump `<Version>` in `src/Crap4Dotnet.Cli/Crap4Dotnet.Cli.csproj`,
