@@ -71,4 +71,14 @@ public class ProcessTestCommandRunnerTests
 
         Assert.Equal(0, exitCode);
     }
+
+    [Fact]
+    public void Run_CopiesCommandStdoutToGivenWriter()
+    {
+        var output = new StringWriter();
+
+        new ProcessTestCommandRunner(output).Run(TestCommand.Shell("echo from-the-child"), Path.GetTempPath());
+
+        Assert.Contains("from-the-child", output.ToString());
+    }
 }

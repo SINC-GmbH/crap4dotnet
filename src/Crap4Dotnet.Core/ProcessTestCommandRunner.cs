@@ -2,15 +2,30 @@ using System.Diagnostics;
 
 namespace Crap4Dotnet.Core;
 
-public sealed class ProcessTestCommandRunner : ITestCommandRunner
+/// <summary>
+/// Copies the command's stdout to <c>output</c>, so crap4dotnet's stdout holds only the report (ADR-0005).
+/// </summary>
+public sealed class ProcessTestCommandRunner(TextWriter output) : ITestCommandRunner
 {
+    public ProcessTestCommandRunner()
+        : this(Console.Error)
+    {
+    }
+
     public int Run(TestCommand command, string workingDirectory)
     {
         var startInfo = command.ShellCommand is null ? DotnetStartInfo(command.DotnetArguments) : ShellStartInfo(command.ShellCommand);
         startInfo.WorkingDirectory = workingDirectory;
         startInfo.UseShellExecute = false;
+        startInfo.RedirectStandardOutput = true;
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Failed to start coverage command: {command}");
+        string? line;
+        while ((line = process.StandardOutput.ReadLine()) is not null)
+        {
+            output.WriteLine(line);
+        }
+
         process.WaitForExit();
         return process.ExitCode;
     }

@@ -66,3 +66,12 @@ matches `*.cobertura.xml` under any `TestResults` folder and merges all of
 them, as it already did for one `coverage.cobertura.xml` per project.
 Coverage settings files are not passed; a repo that needs them uses
 `--coverage-command`.
+
+## Amendment: test output goes to stderr
+
+The coverage command's stdout is copied to crap4dotnet's stderr, and its
+stderr is inherited, so crap4dotnet's stdout holds only the report. This
+follows the POSIX convention that stdout carries a program's result and
+stderr its diagnostics; `crap4dotnet > report.txt` captures only the table.
+Because the child's stdout is a pipe, test runners that detect a terminal
+print plain output without colors or live progress.

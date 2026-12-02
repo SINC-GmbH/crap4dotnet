@@ -86,6 +86,9 @@ types marked `[GeneratedCode]`. Anything else can be left out with
 Globs are matched against paths relative to the solution folder; `**`
 crosses directories. A project is skipped when its `.csproj` path matches.
 
+The test run's own output goes to stderr, so stdout holds only the report and
+`crap4dotnet > report.txt` captures just the table.
+
 ### Examples
 
 Full solution, running tests fresh:
