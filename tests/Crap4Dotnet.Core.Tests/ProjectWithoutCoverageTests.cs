@@ -1,11 +1,12 @@
 namespace Crap4Dotnet.Core.Tests;
 
-[Collection("TestResults")]
-public class ProjectWithoutCoverageTests
+// Each test gets its own copy of the fixture solution: the runner deletes and
+// the fake command writes TestResults folders in the solution folder.
+public sealed class ProjectWithoutCoverageTests : IDisposable
 {
-    private static string SolutionPath => RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureSolution.sln");
+    private readonly FixtureCopy _fixture = new();
 
-    private static string SolutionDirectory => Path.GetDirectoryName(SolutionPath)!;
+    public void Dispose() => _fixture.Dispose();
 
     private const string CoberturaForOtherFile = """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -22,37 +23,24 @@ public class ProjectWithoutCoverageTests
         </coverage>
         """;
 
-    private static (int ExitCode, string Stderr) RunWithCoverage(string coberturaContent)
+    private (int ExitCode, string Stderr) RunWithCoverage(string coberturaContent)
     {
-        var testResultsRoot = Path.Combine(SolutionDirectory, "FixtureApp", "TestResults");
         var runner = new FakeTestCommandRunner(exitCode: 0, onRun: _ =>
         {
-            var runDir = Path.Combine(testResultsRoot, "run1");
+            var runDir = Path.Combine(_fixture.Root, "FixtureApp", "TestResults", "run1");
             Directory.CreateDirectory(runDir);
             File.WriteAllText(Path.Combine(runDir, "coverage.cobertura.xml"), coberturaContent);
         });
         var options = new RunOptions
         {
-            SolutionPath = SolutionPath,
+            SolutionPath = _fixture.SolutionPath,
             UseExistingCoverage = false,
-            MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-{Guid.NewGuid():N}.json"),
+            MetricsOutputPath = _fixture.MetricsPath,
         };
         var stderr = new StringWriter();
 
-        try
-        {
-            var exitCode = Runner.Run(options, new StringWriter(), stderr, runner);
-            return (exitCode, stderr.ToString());
-        }
-        finally
-        {
-            if (Directory.Exists(testResultsRoot))
-            {
-                Directory.Delete(testResultsRoot, recursive: true);
-            }
-
-            File.Delete(options.MetricsOutputPath);
-        }
+        var exitCode = Runner.Run(options, new StringWriter(), stderr, runner);
+        return (exitCode, stderr.ToString());
     }
 
     [Fact]
@@ -67,7 +55,7 @@ public class ProjectWithoutCoverageTests
     [Fact]
     public void ProjectWithCoverageForOneFile_DoesNotTriggerTheError()
     {
-        var result = RunWithCoverage(File.ReadAllText(RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")));
+        var result = RunWithCoverage(File.ReadAllText(_fixture.CoberturaPath));
 
         Assert.Equal(0, result.ExitCode);
         Assert.DoesNotContain("no coverage data found for project", result.Stderr);
@@ -76,7 +64,7 @@ public class ProjectWithoutCoverageTests
     [Fact]
     public void TestProjectsWithoutCoverage_NeverTriggerTheError()
     {
-        var result = RunWithCoverage(File.ReadAllText(RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")));
+        var result = RunWithCoverage(File.ReadAllText(_fixture.CoberturaPath));
 
         Assert.DoesNotContain("FixtureApp.Tests", result.Stderr);
     }

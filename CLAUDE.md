@@ -68,6 +68,7 @@ dotnet test                 # run unit + end-to-end tests
 dotnet pack src/Crap4Dotnet.Cli -o nupkg # package the tool into nupkg/
 dotnet tool restore         # install it from nupkg/ (never from nuget.org, see nuget.config)
 dotnet tool run crap4dotnet # run the packed tool against the current solution
+dotnet run --project src/Crap4Dotnet.Cli -- --crap-threshold 5 --cognitive-threshold 7 # the CI gate (job qa)
 ```
 
 ## Agent skills
