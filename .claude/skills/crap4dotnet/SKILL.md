@@ -117,6 +117,8 @@ Members without coverage data have no CRAP score: the gate skips them, they show
 
 To exclude code from coverage, use `[ExcludeFromCodeCoverage]` or a Coverlet runsettings filter such as `ExcludeByFile`. `dotnet test` does not load a `.runsettings` file by itself, so pass it: `--coverage-command 'dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings'`, or set `RunSettingsFilePath` in the test project.
 
+Under Microsoft.Testing.Platform, pass a Microsoft.CodeCoverage settings file with `--coverage-settings <path>` (standalone XML or `.runsettings`). The default coverage run then gets `--coverage-settings`, and the report decides what is left out instead of showing N/A: in a project the report covers, members without lines are left out; a project the report does not cover is left out when `ModulePaths` excludes its assembly (checked against the `TargetPath` MSBuild reports), otherwise the run fails as a project without coverage. Both are counted on stderr in `note:` lines. Under VSTest the file is not passed to Coverlet; only the `ModulePaths` check applies.
+
 `Cov%`/`CRAP` show `N/A` (not `0%`) when no coverage data could be matched to a method's line range — never mistake "unknown" for "untested".
 
 ## Interpreting Scores

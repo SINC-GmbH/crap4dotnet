@@ -109,6 +109,12 @@ public class ArgumentParserTests
     }
 
     [Fact]
+    public void CoverageSettings_IsParsed()
+    {
+        Assert.Equal("eng/codecoverage.xml", ArgumentParser.Parse(["--coverage-settings", "eng/codecoverage.xml"]).Options!.CoverageSettingsPath);
+    }
+
+    [Fact]
     public void CoveragePathAndLcov_AreMutuallyExclusive()
     {
         var result = ArgumentParser.Parse(["--use-existing-coverage", "--coverage-path", "a.xml", "--lcov", "b.lcov"]);

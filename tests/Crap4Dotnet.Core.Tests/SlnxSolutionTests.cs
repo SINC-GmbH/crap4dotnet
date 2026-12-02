@@ -104,11 +104,12 @@ public sealed class SlnxSolutionTests : IDisposable
     private FakeTestCommandRunner RunnerWritingMtpCoverage() => new(exitCode: 0, onRun: workingDirectory =>
         WriteFile(Path.Combine("TestResults", "crap4dotnet", $"{Guid.NewGuid()}.cobertura.xml"), CoberturaContent));
 
-    private (int ExitCode, string Stdout, string Stderr) Run(RunOptions options, ITestCommandRunner? testCommandRunner = null)
+    private (int ExitCode, string Stdout, string Stderr) Run(
+        RunOptions options, ITestCommandRunner? testCommandRunner = null, ITargetPathResolver? targetPathResolver = null)
     {
         var stdout = new StringWriter();
         var stderr = new StringWriter();
-        var exitCode = Runner.Run(options, stdout, stderr, testCommandRunner);
+        var exitCode = Runner.Run(options, stdout, stderr, testCommandRunner, targetPathResolver);
         return (exitCode, stdout.ToString(), stderr.ToString());
     }
 
@@ -216,5 +217,128 @@ public sealed class SlnxSolutionTests : IDisposable
         Assert.Equal(1, exitCode);
         Assert.Contains("error: no members to report", stderr);
         Assert.False(File.Exists(MetricsPath));
+    }
+
+    private const string CoverageSettingsContent = """
+        <Configuration><CodeCoverage>
+          <ModulePaths><Exclude><ModulePath>.*[\\/]App\.Testing\.dll$</ModulePath></Exclude></ModulePaths>
+          <Sources><Exclude><Source>.*[\\/]Migrations[\\/].*</Source></Exclude></Sources>
+        </CodeCoverage></Configuration>
+        """;
+
+    // Without the FakeClock entry: the helper project looks as if no test
+    // loaded it, or as if ModulePaths excluded it.
+    private const string CoberturaWithoutHelperContent = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <coverage line-rate="1" branch-rate="1" version="1.9" timestamp="1700000000">
+          <packages>
+            <package name="App">
+              <classes>
+                <class name="App.Widget" filename="src/App/Widget.cs">
+                  <lines>
+                    <line number="7" hits="3" branch="false" />
+                  </lines>
+                </class>
+              </classes>
+            </package>
+          </packages>
+        </coverage>
+        """;
+
+    private string SettingsPath => Path.Combine(_root, "eng", "codecoverage.xml");
+
+    private sealed class FakeTargetPathResolver(string root) : ITargetPathResolver
+    {
+        public List<string> Resolved { get; } = [];
+
+        public string? Resolve(string projectPath)
+        {
+            Resolved.Add(Path.GetFileName(projectPath));
+            var name = Path.GetFileNameWithoutExtension(projectPath);
+            return Path.Combine(root, "artifacts", "bin", name, "debug", name + ".dll");
+        }
+    }
+
+    private RunOptions SettingsRunOptions(bool useExistingCoverage = true) => new()
+    {
+        SolutionPath = SolutionPath,
+        UseExistingCoverage = useExistingCoverage,
+        CoveragePaths = useExistingCoverage ? [Path.Combine(_root, "coverage")] : [],
+        CoverageSettingsPath = SettingsPath,
+        MetricsOutputPath = MetricsPath,
+    };
+
+    [Fact]
+    public void Run_WithCoverageSettings_LetsTheReportDecide()
+    {
+        WriteFile("eng/codecoverage.xml", CoverageSettingsContent);
+        WriteFile("coverage/a.cobertura.xml", CoberturaWithoutHelperContent);
+        var resolver = new FakeTargetPathResolver(_root);
+
+        var (exitCode, _, stderr) = Run(SettingsRunOptions(), targetPathResolver: resolver);
+
+        Assert.Equal(0, exitCode);
+        var json = File.ReadAllText(MetricsPath);
+        Assert.Contains("\"Method\"", json);
+        Assert.DoesNotContain("\"Up\"", json);
+        Assert.DoesNotContain("FakeClock", json);
+        Assert.Contains("note: left out 1 member that the coverage report has no lines for", stderr);
+        Assert.Contains("note: left out App.Testing.csproj: ModulePaths", stderr);
+        Assert.DoesNotContain("warning: no coverage data", stderr);
+        Assert.Equal(["App.Testing.csproj"], resolver.Resolved);
+    }
+
+    [Fact]
+    public void Run_WithCoverageSettings_FailsForProjectNoTestLoaded()
+    {
+        WriteFile("eng/codecoverage.xml", "<Configuration><CodeCoverage /></Configuration>");
+        WriteFile("coverage/a.cobertura.xml", CoberturaWithoutHelperContent);
+
+        var (exitCode, _, stderr) = Run(SettingsRunOptions(), targetPathResolver: new FakeTargetPathResolver(_root));
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("error: no coverage data found for project App.Testing", stderr);
+    }
+
+    [Fact]
+    public void Run_WithCoverageSettings_UnresolvableTargetPath_KeepsProjectAndWarns()
+    {
+        WriteFile("eng/codecoverage.xml", CoverageSettingsContent);
+        WriteFile("coverage/a.cobertura.xml", CoberturaWithoutHelperContent);
+
+        var (exitCode, _, stderr) = Run(SettingsRunOptions(), targetPathResolver: new NullTargetPathResolver());
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("could not determine the assembly path of App.Testing.csproj", stderr);
+        Assert.Contains("error: no coverage data found for project App.Testing", stderr);
+    }
+
+    private sealed class NullTargetPathResolver : ITargetPathResolver
+    {
+        public string? Resolve(string projectPath) => null;
+    }
+
+    [Fact]
+    public void Run_UnderMicrosoftTestingPlatform_PassesCoverageSettingsToTheRun()
+    {
+        WriteFile("global.json", """{ "test": { "runner": "Microsoft.Testing.Platform" } }""");
+        WriteFile("eng/codecoverage.xml", CoverageSettingsContent);
+        var testCommandRunner = RunnerWritingMtpCoverage();
+
+        Run(SettingsRunOptions(useExistingCoverage: false), testCommandRunner, new FakeTargetPathResolver(_root));
+
+        Assert.Equal(["--coverage-settings", SettingsPath], testCommandRunner.LastTestCommand!.DotnetArguments.TakeLast(2));
+    }
+
+    [Fact]
+    public void Run_UnderVSTest_DoesNotPassCoverageSettingsToTheRun()
+    {
+        WriteFile("eng/codecoverage.xml", CoverageSettingsContent);
+        var testCommandRunner = RunnerWritingMtpCoverage();
+
+        var (_, _, stderr) = Run(SettingsRunOptions(useExistingCoverage: false), testCommandRunner, new FakeTargetPathResolver(_root));
+
+        Assert.Equal(["test", "App.slnx", "--collect:XPlat Code Coverage"], testCommandRunner.LastTestCommand!.DotnetArguments);
+        Assert.Contains("note: the VSTest coverage run (Coverlet) does not read --coverage-settings", stderr);
     }
 }

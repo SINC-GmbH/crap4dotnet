@@ -64,8 +64,8 @@ the solution folder, as the SDK does, and then runs
 That mode writes one `<guid>.cobertura.xml` per test project, so discovery
 matches `*.cobertura.xml` under any `TestResults` folder and merges all of
 them, as it already did for one `coverage.cobertura.xml` per project.
-Coverage settings files are not passed; a repo that needs them uses
-`--coverage-command`.
+Coverage settings files are passed only when given with
+`--coverage-settings` (ADR-0020).
 
 ## Amendment: test output goes to stderr
 
