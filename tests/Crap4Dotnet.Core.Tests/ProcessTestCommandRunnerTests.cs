@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Crap4Dotnet.Core.Tests;
 
 public class ProcessTestCommandRunnerTests
@@ -73,12 +75,34 @@ public class ProcessTestCommandRunnerTests
     }
 
     [Fact]
-    public void Run_CopiesCommandStdoutToGivenWriter()
+    public void Run_CopiesCommandStdoutToGivenStream()
     {
-        var output = new StringWriter();
+        var output = new MemoryStream();
 
         new ProcessTestCommandRunner(output).Run(TestCommand.Shell("echo from-the-child"), Path.GetTempPath());
 
-        Assert.Contains("from-the-child", output.ToString());
+        Assert.Contains("from-the-child", Encoding.UTF8.GetString(output.ToArray()));
+    }
+
+    // Progress bars redraw with a lone \r, and the child's encoding is unknown: copy bytes, never lines.
+    [Fact]
+    public void Run_CopiesCommandStdoutByteForByte()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"crap4dotnet-bytes-{Guid.NewGuid():N}")).FullName;
+        byte[] expected = [.. Encoding.UTF8.GetBytes("Grüße 10%\r50%\rdone\n"), 0xFC, (byte)'\n'];
+        File.WriteAllBytes(Path.Combine(directory, "progress.txt"), expected);
+        var command = OperatingSystem.IsWindows() ? "type progress.txt" : "cat progress.txt";
+        var output = new MemoryStream();
+
+        try
+        {
+            new ProcessTestCommandRunner(output).Run(TestCommand.Shell(command), directory);
+
+            Assert.Equal(expected, output.ToArray());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 }
