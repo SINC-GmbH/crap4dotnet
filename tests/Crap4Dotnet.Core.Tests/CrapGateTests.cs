@@ -54,14 +54,6 @@ public class CrapGateTests
     }
 
     [Fact]
-    public void ScoreEqualToThreshold_Passes()
-    {
-        var result = RunFixture(crapThreshold: 1, moduleFilters: "NoSuchModule");
-
-        Assert.Equal(0, result.ExitCode);
-    }
-
-    [Fact]
     public void ScoreAboveThreshold_ExitsTwo_ListsOffenders_AndStillWritesTheFullReport()
     {
         var result = RunFixture(crapThreshold: 2);
@@ -143,7 +135,9 @@ public class CrapGateTests
     {
         var result = RunFixture(crapThreshold: 0, moduleFilters: "NoSuchModule");
 
-        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("error: no members to report", result.Stderr);
+        Assert.DoesNotContain("has CRAP score", result.Stderr);
     }
 
     private static int CountOccurrences(string text, string needle) =>

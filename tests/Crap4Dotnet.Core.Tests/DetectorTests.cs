@@ -46,4 +46,27 @@ public sealed class DetectorTests : IDisposable
 
         Assert.False(TestRunnerDetector.UsesMicrosoftTestingPlatform(nested));
     }
+
+    [Fact]
+    public void ConfigFile_ReadsExcludes()
+    {
+        File.WriteAllText(Path.Combine(_directory, ConfigFile.FileName), """{ "exclude": ["**/Migrations/**", "tests/**"] }""");
+
+        Assert.Equal(["**/Migrations/**", "tests/**"], ConfigFile.ReadExcludes(_directory));
+    }
+
+    [Fact]
+    public void ConfigFile_Missing_ReturnsNoExcludes()
+    {
+        Assert.Empty(ConfigFile.ReadExcludes(_directory));
+    }
+
+    [Fact]
+    public void ConfigFile_UnknownProperty_FailsLoudly()
+    {
+        File.WriteAllText(Path.Combine(_directory, ConfigFile.FileName), """{ "excludes": ["tests/**"] }""");
+
+        var exception = Assert.Throws<InvalidOperationException>(() => ConfigFile.ReadExcludes(_directory));
+        Assert.Contains(ConfigFile.FileName, exception.Message);
+    }
 }

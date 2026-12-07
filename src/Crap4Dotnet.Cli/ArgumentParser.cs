@@ -19,6 +19,8 @@ public static class ArgumentParser
                                         (VSTest `--collect:"XPlat Code Coverage"`, or `--coverage` under
                                         Microsoft.Testing.Platform per global.json).
                                         Passed to the shell (cmd /c or sh -c) as given.
+              --exclude <glob>          Skip projects and source files whose path relative to the solution
+                                        folder matches. May be repeated; adds to `exclude` in .crap4dotnet.json.
               --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
               --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
               --baseline <path>         With --crap-threshold: fail only on members that are new or worse than in <path>.
@@ -38,6 +40,7 @@ public static class ArgumentParser
         ["--coverage-path"] = (o, c) => o.CoveragePaths.Add(c.TakeNext("--coverage-path")),
         ["--lcov"] = (o, c) => o.LcovPath = c.TakeNext("--lcov"),
         ["--coverage-command"] = (o, c) => o.CoverageCommand = c.TakeNext("--coverage-command"),
+        ["--exclude"] = (o, c) => o.Excludes.Add(c.TakeNext("--exclude")),
         ["--cognitive-threshold"] = (o, c) => o.CognitiveThreshold = TakeThreshold(c, "--cognitive-threshold", DefaultCognitiveThreshold),
         ["--crap-threshold"] = (o, c) => o.CrapThreshold = TakeThreshold(c, "--crap-threshold", DefaultCrapThreshold),
         ["--baseline"] = (o, c) => o.BaselinePath = c.TakeNext("--baseline"),
@@ -183,6 +186,7 @@ public static class ArgumentParser
         BaselinePath = options.BaselinePath,
         MinCrap = options.MinCrap,
         MetricsOutputPath = options.MetricsOutputPath,
+        Excludes = options.Excludes,
     };
 
     private sealed class MutableOptions
@@ -199,6 +203,7 @@ public static class ArgumentParser
         public double? MinCrap { get; set; }
         public string MetricsOutputPath { get; set; } = new RunOptions { UseExistingCoverage = false }.MetricsOutputPath;
         public List<string> ModuleFilters { get; } = [];
+        public List<string> Excludes { get; } = [];
     }
 
     private sealed class ArgCursor(string[] args)
