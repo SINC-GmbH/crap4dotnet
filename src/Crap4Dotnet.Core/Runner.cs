@@ -351,21 +351,36 @@ public static class Runner
 
     private static CoverageResolution ReadExplicitCoverage(IReadOnlyList<string> coveragePaths, TextWriter stderr)
     {
-        var missingPath = coveragePaths.FirstOrDefault(path => !Directory.Exists(path) && !File.Exists(path));
-        if (missingPath is not null)
+        var errors = coveragePaths.Select(FindCoveragePathError).OfType<string>().ToList();
+        if (errors.Count > 0)
         {
-            stderr.WriteLine($"error: coverage path not found: {missingPath}");
+            foreach (var error in errors)
+            {
+                stderr.WriteLine(error);
+            }
+
             return new CoverageResolution(null, 1);
         }
 
-        var files = coveragePaths.SelectMany(ExpandCoveragePath).ToList();
-        if (files.Count == 0)
-        {
-            stderr.WriteLine($"error: no *.cobertura.xml found in {string.Join(", ", coveragePaths)}");
-            return new CoverageResolution(null, 1);
-        }
-
+        // Overlapping paths (a directory and a report inside it) must not read the same file twice.
+        var files = coveragePaths.SelectMany(ExpandCoveragePath).Select(Path.GetFullPath).Distinct(StringComparer.Ordinal);
         return new CoverageResolution(CoberturaParser.Parse(files.Select(File.ReadAllText)), null);
+    }
+
+    // Each path must yield at least one report: an empty directory fails even next to valid reports.
+    private static string? FindCoveragePathError(string path)
+    {
+        if (File.Exists(path))
+        {
+            return null;
+        }
+
+        if (!Directory.Exists(path))
+        {
+            return $"error: coverage path not found: {path}";
+        }
+
+        return EnumerateCoberturaFiles(path).Any() ? null : $"error: no *.cobertura.xml found in {path}";
     }
 
     private static IEnumerable<string> ExpandCoveragePath(string path) =>
