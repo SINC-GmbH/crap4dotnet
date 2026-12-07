@@ -33,13 +33,9 @@ project uses [Semantic Versioning](https://semver.org/).
 - `--exclude <glob>` (repeatable) and an optional `.crap4dotnet.json` with
   `{ "exclude": [...] }` in the solution folder leave out projects and source
   files by path (ADR-0019).
-- `--coverage-settings <path>` takes a Microsoft.CodeCoverage settings file
-  (standalone XML or `.runsettings`) and passes it to the default
-  Microsoft.Testing.Platform coverage run. The coverage report then decides
-  what is left out: members without lines in a project the report covers,
-  and projects whose real assembly path (`TargetPath` from MSBuild) the
-  `ModulePaths` list excludes. Code the coverage run excludes no longer shows
-  up as N/A, and stderr counts what was left out (ADR-0020).
+- `--coverage-settings <path>` passes a Microsoft.CodeCoverage settings file
+  to the Microsoft.Testing.Platform run. Code the file excludes is left out
+  of the report instead of shown as N/A (ADR-0020).
 
 ### Changed
 

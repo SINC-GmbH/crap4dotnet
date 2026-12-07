@@ -83,9 +83,6 @@ Copying lines would also turn each `\r` of a progress bar into a line break.
 
 ## Amendment: coverage settings files
 
-A Microsoft.CodeCoverage settings file given with `--coverage-settings`
-(ADR-0020) is passed to the default Microsoft.Testing.Platform run as
-`--coverage-settings <path>`. Without the option, no settings file is passed.
-Coverlet under VSTest does not read the file, so the VSTest command stays
-unchanged and a `note:` line on stderr says so. A custom `--coverage-command`
-is never changed.
+With `--coverage-settings` (ADR-0020), the Microsoft.Testing.Platform run
+gets `--coverage-settings <path>`. The VSTest command and a custom
+`--coverage-command` stay unchanged.

@@ -57,6 +57,4 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
 
 ## Amendment: `--coverage-settings`
 
-`--coverage-settings <path>` names a Microsoft.CodeCoverage settings file
-(ADR-0020). It is passed to the default Microsoft.Testing.Platform run, and
-members the coverage report then omits are left out instead of shown as N/A.
+`--coverage-settings <path>` was added by ADR-0020.
