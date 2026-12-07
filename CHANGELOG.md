@@ -6,6 +6,11 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Changed
+
+- The package on nuget.org links to the GitHub repository (project website and
+  source repository).
+
 ## 1.4.0 - 2026-12-07
 
 ### Added

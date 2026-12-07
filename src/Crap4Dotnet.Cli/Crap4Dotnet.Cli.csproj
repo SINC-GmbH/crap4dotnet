@@ -16,6 +16,9 @@
     <Version>1.4.0</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/SINC-GmbH/crap4dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SINC-GmbH/crap4dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <Description>crap4dotnet combines Roslyn-based cyclomatic and cognitive complexity with Cobertura or LCOV coverage into CRAP scores. A .NET tool with CI quality gates, a baseline ratchet for legacy code, and a JSON report. Inspired by Robert C. Martin's crap4* tools</Description>
   </PropertyGroup>
 
