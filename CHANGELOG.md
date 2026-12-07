@@ -46,6 +46,9 @@ project uses [Semantic Versioning](https://semver.org/).
   an empty report: no solution found, every project a test project or
   excluded, or no member left after filters. A module filter that matches
   nothing therefore fails now (ADR-0006).
+- The coverage command's output goes to stderr instead of stdout, so stdout
+  holds only the report (ADR-0005). Test runners now see a pipe instead of a
+  terminal and print their output without colors.
 
 ### Fixed
 

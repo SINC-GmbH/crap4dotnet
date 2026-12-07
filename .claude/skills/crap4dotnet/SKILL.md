@@ -33,7 +33,7 @@ SimpleMethod                   MyApp.Billing                          1    0  10
 Members: 2
 ```
 
-The table is sorted by CRAP, worst first. Every run also rewrites `.metrics/crap.json` (or the `--output` path); each entry has `filePath` (relative to the solution root) and `line`.
+The report goes to stdout; the test run's own output goes to stderr. The table is sorted by CRAP, worst first. Every run also rewrites `.metrics/crap.json` (or the `--output` path); each entry has `filePath` (relative to the solution root) and `line`.
 
 - `CC` counts paths: how many tests a member needs.
 - `Cog` measures how hard the member is to read (SonarSource S3776): nesting costs extra, a flat `switch` stays cheap. SonarQube's default limit is 15.
