@@ -84,6 +84,7 @@ jobs:
             (
               cd "tests/Crap4Dotnet.$project.Tests"
               "$RUNNER_TEMP/stryker/dotnet-stryker" \
+                --test-runner mtp \
                 --project "Crap4Dotnet.$project.csproj" \
                 --break-at 70 --threshold-low 70 \
                 --reporter html --reporter cleartext \

@@ -35,7 +35,7 @@ Two jobs run next to `build`:
   It fails the job when Stryker.NET fails or the mutation score of one
   project is below 70 (`--break-at 70`). `build` and `publish` wait for `qa`. To run it locally, install
   `dotnet-stryker` (`dotnet tool install --global dotnet-stryker --version 5.1.0`)
-  and run `dotnet stryker --project Crap4Dotnet.Crap.csproj --break-at 70 --threshold-low 70` in
+  and run `dotnet stryker --test-runner mtp --project Crap4Dotnet.Crap.csproj --break-at 70 --threshold-low 70` in
   `tests/Crap4Dotnet.Crap.Tests` (use the matching names for other projects).
 
 `nuget.config` makes sure that the tool (package ID `SincGmbH.Crap4Dotnet`) is
