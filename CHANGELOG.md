@@ -6,6 +6,8 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-07
+
 ### Added
 
 - GitHub Actions job `qa`: runs crap4dotnet on its own solution and fails a
