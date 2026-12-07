@@ -54,4 +54,9 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
 - `--coverage-path` may be repeated and accepts a directory, which is
   searched for `*.cobertura.xml`. All reports found are merged.
 - `--exclude <glob>` (repeatable) was added by ADR-0019.
-- `--coverage-settings <path>` was added by ADR-0020.
+
+## Amendment: `--coverage-settings`
+
+`--coverage-settings <path>` names a Microsoft.CodeCoverage settings file
+(ADR-0020). It is passed to the default Microsoft.Testing.Platform run, and
+members the coverage report then omits are left out instead of shown as N/A.

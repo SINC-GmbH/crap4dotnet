@@ -64,8 +64,8 @@ the solution folder, as the SDK does, and then runs
 That mode writes one `<guid>.cobertura.xml` per test project, so discovery
 matches `*.cobertura.xml` under any `TestResults` folder and merges all of
 them, as it already did for one `coverage.cobertura.xml` per project.
-Coverage settings files are passed only when given with
-`--coverage-settings` (ADR-0020).
+Coverage settings files are not passed; a repo that needs them uses
+`--coverage-command`.
 
 ## Amendment: test output goes to stderr
 
@@ -80,3 +80,12 @@ The copy is byte for byte, without decoding. The child's encoding is not
 known (on Windows `cmd.exe` and the tools it starts often use the console
 code page), so decoding and re-encoding could break non-ASCII characters.
 Copying lines would also turn each `\r` of a progress bar into a line break.
+
+## Amendment: coverage settings files
+
+A Microsoft.CodeCoverage settings file given with `--coverage-settings`
+(ADR-0020) is passed to the default Microsoft.Testing.Platform run as
+`--coverage-settings <path>`. Without the option, no settings file is passed.
+Coverlet under VSTest does not read the file, so the VSTest command stays
+unchanged and a `note:` line on stderr says so. A custom `--coverage-command`
+is never changed.
