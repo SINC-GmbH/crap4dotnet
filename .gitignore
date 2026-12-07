@@ -9,6 +9,7 @@ nupkg/
 # Global git ignore excludes *.md; this repo tracks its markdown docs
 # (CLAUDE.md, ADRs, spec, issue tracker, README).
 !*.md
+CLAUDE.local.md
 
 # Global git ignore excludes .claude/*; this repo tracks its project-scoped
 # skill. Each ancestor directory must be un-ignored explicitly, since git
