@@ -12,6 +12,8 @@ project uses [Semantic Versioning](https://semver.org/).
   pull request with a CRAP score above 5 or a cognitive complexity above 7.
 - GitHub Actions job `qa`, step `Mutation Tests`: one Stryker.NET report per
   source project, fails when a project scores below 70. The job `build` needs `qa` to pass.
+- `xunit.v3` counts as a test package: a project that references it is a
+  test project and is excluded from analysis.
 - `.slnx` solutions: discovered in the current directory and accepted by
   `--solution`. Next to a `.sln` of the same name, the `.slnx` wins.
 - `--coverage-path` may be repeated and accepts a directory, which is

@@ -43,7 +43,8 @@ Exclude a project from analysis if its `.csproj` contains a
 
 TUnit test projects on Microsoft.Testing.Platform reference neither
 `Microsoft.NET.Test.Sdk` nor any of the other listed packages. The list now
-also contains `TUnit`, `TUnit.Core` and `TUnit.Engine`. A project that sets
+also contains `TUnit`, `TUnit.Core`, `TUnit.Engine` and `xunit.v3` (xunit v3
+projects need no `Microsoft.NET.Test.Sdk`). A project that sets
 `<IsTestProject>true</IsTestProject>` in its own `.csproj` is excluded as
 well, because that is the property the SDK itself uses to mark test
 projects. Properties set in `Directory.Build.props` are not evaluated.

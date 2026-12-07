@@ -74,7 +74,7 @@ selects:
   extension; TUnit includes it.
 
 A project counts as a test project, and is left out, when its `.csproj`
-references `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`,
+references `Microsoft.NET.Test.Sdk`, `xunit`, `xunit.v3`, `NUnit`, `MSTest.TestFramework`,
 `TUnit`, `TUnit.Core` or `TUnit.Engine`, or sets `<IsTestProject>true</IsTestProject>`.
 
 Generated code is skipped: `*.Designer.cs`, `*.g.cs`, `*.g.i.cs`,
