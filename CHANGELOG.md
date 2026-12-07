@@ -19,6 +19,14 @@ project uses [Semantic Versioning](https://semver.org/).
   discovered reports already were. A path that does not exist, or a
   directory without reports, fails the run with exit code 1; every such path
   is reported.
+- Microsoft.Testing.Platform: when the nearest `global.json` selects it as
+  the test runner, the default coverage run is
+  `dotnet test --solution <solution> --coverage --coverage-output-format cobertura --results-directory TestResults/crap4dotnet`
+  instead of `--collect:"XPlat Code Coverage"` (ADR-0005). Coverage
+  discovery matches every `*.cobertura.xml` under a `TestResults` folder, not
+  only `coverage.cobertura.xml`.
+- Projects that reference `TUnit`, `TUnit.Core` or `TUnit.Engine`, or set
+  `<IsTestProject>true</IsTestProject>`, count as test projects (ADR-0011).
 
 ### Changed
 

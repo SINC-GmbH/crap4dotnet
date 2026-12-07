@@ -38,9 +38,11 @@ crap4dotnet [module-filter ...]
   -s, --solution <path>         Path to a .sln or .slnx. Default: discover one in cwd.
       --use-existing-coverage   Skip running `dotnet test`; use existing coverage files.
       --coverage-path <path>    Cobertura XML file, or directory searched for *.cobertura.xml. May be repeated;
-                                all reports are merged. Default: all **/TestResults/**/coverage.cobertura.xml.
+                                all reports are merged. Default: all **/TestResults/**/*.cobertura.xml.
       --lcov <path>             Read LCOV instead of Cobertura.
-      --coverage-command <cmd>  Custom command to run instead of `dotnet test <solution> --collect:"XPlat Code Coverage"`.
+      --coverage-command <cmd>  Custom command to run instead of the default `dotnet test` coverage run
+                                (VSTest `--collect:"XPlat Code Coverage"`, or `--coverage` under
+                                Microsoft.Testing.Platform per global.json).
                                 Passed to the shell (cmd /c or sh -c) as given.
       --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
       --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
@@ -53,9 +55,22 @@ crap4dotnet [module-filter ...]
 
 By default, running `crap4dotnet` with no arguments discovers the single
 `.sln` or `.slnx` in the current directory (a `.slnx` wins over a `.sln` of
-the same name), runs `dotnet test <solution> --collect:"XPlat Code Coverage"`,
+the same name), runs the tests with coverage,
 analyzes every non-test project, prints a sorted (worst-first) table, and
 writes a `.metrics/crap.json` snapshot.
+
+The coverage run depends on the test runner that the nearest `global.json`
+selects:
+
+- VSTest (the default): `dotnet test <solution> --collect:"XPlat Code Coverage"`.
+- Microsoft.Testing.Platform (`"test": { "runner": "Microsoft.Testing.Platform" }`):
+  `dotnet test --solution <solution> --coverage --coverage-output-format cobertura --results-directory TestResults/crap4dotnet`.
+  The test projects need the `Microsoft.Testing.Extensions.CodeCoverage`
+  extension; TUnit includes it.
+
+A project counts as a test project, and is left out, when its `.csproj`
+references `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`,
+`TUnit`, `TUnit.Core` or `TUnit.Engine`, or sets `<IsTestProject>true</IsTestProject>`.
 
 ### Examples
 

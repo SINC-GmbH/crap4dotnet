@@ -252,7 +252,7 @@ public static class Runner
         var searchRoot = ResolveCoverageRoot(solutionPath);
         DeleteStaleCoverageOutput(searchRoot);
 
-        var command = SelectCoverageCommand(options, solutionPath);
+        var command = SelectCoverageCommand(options, solutionPath, searchRoot);
         var exitCode = (testCommandRunner ?? new ProcessTestCommandRunner()).Run(command, searchRoot);
 
         // A non-zero exit code alone doesn't mean coverage collection failed:
@@ -267,7 +267,7 @@ public static class Runner
                 return new CoverageResolution(null, exitCode);
             }
 
-            stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot} after running tests");
+            stderr.WriteLine($"error: no *.cobertura.xml found under a TestResults folder in {searchRoot} after running tests: {command}");
             return new CoverageResolution(null, 1);
         }
 
@@ -280,13 +280,13 @@ public static class Runner
     }
 
     /// <summary>A custom command runs in the shell exactly as typed; quoting is the caller's job.</summary>
-    private static TestCommand SelectCoverageCommand(RunOptions options, string? solutionPath) =>
-        options.CoverageCommand is { } customCommand ? TestCommand.Shell(customCommand) : DefaultCoverageCommand(solutionPath);
+    private static TestCommand SelectCoverageCommand(RunOptions options, string? solutionPath, string workingDirectory) =>
+        options.CoverageCommand is { } customCommand ? TestCommand.Shell(customCommand) : DefaultCoverageCommand(solutionPath, workingDirectory);
 
     /// <summary>
     /// Names the solution: <c>dotnet test</c> fails without one next to both a .sln and a .slnx (ADR-0005).
     /// </summary>
-    internal static TestCommand DefaultCoverageCommand(string? solutionPath) =>
+    private static TestCommand VsTestCoverageCommand(string? solutionPath) =>
         solutionPath is not null
             ? TestCommand.Dotnet("test", Path.GetFileName(solutionPath), "--collect:XPlat Code Coverage")
             : TestCommand.Dotnet("test", "--collect:XPlat Code Coverage");
@@ -298,7 +298,7 @@ public static class Runner
 
         if (coveragePaths.Count == 0)
         {
-            stderr.WriteLine($"error: no coverage.cobertura.xml found under {searchRoot}; pass --coverage-path or --lcov, or omit --use-existing-coverage to run tests");
+            stderr.WriteLine($"error: no *.cobertura.xml found under a TestResults folder in {searchRoot}; pass --coverage-path or --lcov, or omit --use-existing-coverage to run tests");
             return new CoverageResolution(null, 1);
         }
 
@@ -327,6 +327,26 @@ public static class Runner
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Uses <c>--coverage</c> under Microsoft.Testing.Platform, where <c>--collect</c> does not exist (ADR-0005).
+    /// </summary>
+    internal static TestCommand DefaultCoverageCommand(string? solutionPath, string workingDirectory) =>
+        TestRunnerDetector.UsesMicrosoftTestingPlatform(workingDirectory)
+            ? MtpCoverageCommand(solutionPath)
+            : VsTestCoverageCommand(solutionPath);
+
+    private static TestCommand MtpCoverageCommand(string? solutionPath)
+    {
+        var arguments = new List<string> { "test" };
+        if (solutionPath is not null)
+        {
+            arguments.AddRange(["--solution", Path.GetFileName(solutionPath)]);
+        }
+
+        arguments.AddRange(["--coverage", "--coverage-output-format", "cobertura", "--results-directory", "TestResults/crap4dotnet"]);
+        return TestCommand.Dotnet([.. arguments]);
     }
 
     private static CoverageResolution ReadExplicitCoverage(IReadOnlyList<string> coveragePaths, TextWriter stderr)
@@ -509,12 +529,13 @@ public static class Runner
         }
     }
 
+    /// <summary>
+    /// Coverlet writes coverage.cobertura.xml, Microsoft.Testing.Platform &lt;guid&gt;.cobertura.xml.
+    /// </summary>
     private static IReadOnlyList<string> FindAllCoberturaFiles(string searchRoot)
     {
-        return Directory
-            .EnumerateFiles(searchRoot, "coverage.cobertura.xml", SearchOption.AllDirectories)
+        return EnumerateCoberturaFiles(searchRoot)
             .Where(path => path.Split(Path.DirectorySeparatorChar).Contains("TestResults"))
-            .OrderBy(path => path, StringComparer.Ordinal)
             .ToList();
     }
 

@@ -52,3 +52,17 @@ it for that shell is the caller's job. On Windows the command line is no
 longer escaped through `ProcessStartInfo.ArgumentList`, which turned its
 quotes into `\"` and broke commands such as
 `dotnet test --collect:"XPlat Code Coverage"`.
+
+## Amendment: Microsoft.Testing.Platform
+
+With the .NET 10 SDK, `dotnet test` runs Microsoft.Testing.Platform instead
+of VSTest when the nearest `global.json` sets
+`"test": { "runner": "Microsoft.Testing.Platform" }`. In that mode
+`--collect` does not exist. crap4dotnet reads `global.json` walking up from
+the solution folder, as the SDK does, and then runs
+`dotnet test --solution <solution> --coverage --coverage-output-format cobertura --results-directory TestResults/crap4dotnet`.
+That mode writes one `<guid>.cobertura.xml` per test project, so discovery
+matches `*.cobertura.xml` under any `TestResults` folder and merges all of
+them, as it already did for one `coverage.cobertura.xml` per project.
+Coverage settings files are not passed; a repo that needs them uses
+`--coverage-command`.
