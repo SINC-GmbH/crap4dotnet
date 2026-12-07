@@ -36,8 +36,9 @@ crap4dotnet [module-filter ...]
   -h, --help                    Show this help text.
   -p, --project <path>          Path to a .csproj. May be repeated.
   -s, --solution <path>         Path to a .sln or .slnx. Default: discover one in cwd.
-      --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
-      --coverage-path <path>    Cobertura XML to read. Default: all **/TestResults/**/coverage.cobertura.xml, merged.
+      --use-existing-coverage   Skip running `dotnet test`; use existing coverage files.
+      --coverage-path <path>    Cobertura XML file, or directory searched for *.cobertura.xml. May be repeated;
+                                all reports are merged. Default: all **/TestResults/**/coverage.cobertura.xml.
       --lcov <path>             Read LCOV instead of Cobertura.
       --coverage-command <cmd>  Custom command to run instead of `dotnet test <solution> --collect:"XPlat Code Coverage"`.
                                 Passed to the shell (cmd /c or sh -c) as given.
@@ -68,6 +69,12 @@ Reuse an existing Cobertura report instead of re-running tests:
 
 ```bash
 crap4dotnet --use-existing-coverage --coverage-path TestResults/coverage.cobertura.xml
+```
+
+Merge several reports, or every `*.cobertura.xml` under a directory:
+
+```bash
+crap4dotnet --use-existing-coverage --coverage-path unit.cobertura.xml --coverage-path artifacts/coverage
 ```
 
 Reuse an LCOV report:

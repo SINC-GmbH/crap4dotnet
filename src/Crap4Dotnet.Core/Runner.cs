@@ -233,9 +233,9 @@ public static class Runner
             return RunCoverageCommandAndDiscover(options, solutionPath, testCommandRunner, stderr);
         }
 
-        if (options.CoveragePath is not null)
+        if (options.CoveragePaths.Count > 0)
         {
-            return new CoverageResolution(CoberturaParser.Parse(File.ReadAllText(options.CoveragePath)), null);
+            return ReadExplicitCoverage(options.CoveragePaths, stderr);
         }
 
         if (options.LcovPath is not null)
@@ -328,6 +328,43 @@ public static class Runner
 
         return null;
     }
+
+    private static CoverageResolution ReadExplicitCoverage(IReadOnlyList<string> coveragePaths, TextWriter stderr)
+    {
+        var errors = coveragePaths.Select(FindCoveragePathError).OfType<string>().ToList();
+        if (errors.Count > 0)
+        {
+            foreach (var error in errors)
+            {
+                stderr.WriteLine(error);
+            }
+
+            return new CoverageResolution(null, 1);
+        }
+
+        // Overlapping paths (a directory and a report inside it) must not read the same file twice.
+        var files = coveragePaths.SelectMany(ExpandCoveragePath).Select(Path.GetFullPath).Distinct(StringComparer.Ordinal);
+        return new CoverageResolution(CoberturaParser.Parse(files.Select(File.ReadAllText)), null);
+    }
+
+    // Each path must yield at least one report: an empty directory fails even next to valid reports.
+    private static string? FindCoveragePathError(string path)
+    {
+        if (File.Exists(path))
+        {
+            return null;
+        }
+
+        if (!Directory.Exists(path))
+        {
+            return $"error: coverage path not found: {path}";
+        }
+
+        return EnumerateCoberturaFiles(path).Any() ? null : $"error: no *.cobertura.xml found in {path}";
+    }
+
+    private static IEnumerable<string> ExpandCoveragePath(string path) =>
+        Directory.Exists(path) ? EnumerateCoberturaFiles(path) : [path];
 
     private static List<LocatedEntry> BuildEntries(
         RunOptions options, string? solutionPath, IEnumerable<string> projectPaths, CoverageData coverageData, TextWriter stderr)
@@ -480,4 +517,9 @@ public static class Runner
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToList();
     }
+
+    private static IEnumerable<string> EnumerateCoberturaFiles(string directory) =>
+        Directory
+            .EnumerateFiles(directory, "*.cobertura.xml", SearchOption.AllDirectories)
+            .OrderBy(path => path, StringComparer.Ordinal);
 }

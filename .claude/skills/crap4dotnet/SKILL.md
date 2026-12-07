@@ -76,7 +76,7 @@ By default (no `--use-existing-coverage`), crap4dotnet deletes stale `TestResult
 
 Without `--coverage-path`/`--lcov`, crap4dotnet reads **every** file named `coverage.cobertura.xml` whose path has a `TestResults` directory segment, found recursively under the solution directory (the current directory when you use `--project` without a solution). The files are merged. This also applies to `--use-existing-coverage` without a path, and before each run every `TestResults` directory under that root is deleted.
 
-So a custom `--coverage-command` must write Cobertura to a file with that exact name inside a `TestResults` folder under the solution directory (the default `XPlat Code Coverage` collector does this). A report with another name or location is ignored, and the run stops with exit code 1 and `no coverage.cobertura.xml found`. For a coverage tool that writes elsewhere (for example a runner other than VSTest), run it yourself and pass the result with `--use-existing-coverage --coverage-path <file>` or `--lcov <file>`.
+So a custom `--coverage-command` must write Cobertura to a file with that exact name inside a `TestResults` folder under the solution directory (the default `XPlat Code Coverage` collector does this). A report with another name or location is ignored, and the run stops with exit code 1 and `no coverage.cobertura.xml found`. For a coverage tool that writes elsewhere (for example a runner other than VSTest), run it yourself and pass the result with `--use-existing-coverage --coverage-path <file>` or `--lcov <file>`. `--coverage-path` may be repeated and may name a directory, which is searched recursively for `*.cobertura.xml`; all reports found are merged.
 
 ### Output
 

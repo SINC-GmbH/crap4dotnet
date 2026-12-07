@@ -11,7 +11,7 @@ public class JsonPositionTests
         {
             SolutionPath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/FixtureSolution.sln"),
             UseExistingCoverage = true,
-            CoveragePath = RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"),
+            CoveragePaths = [RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml")],
             MetricsOutputPath = metricsPath,
         };
 

@@ -15,7 +15,7 @@ public sealed class DefaultOrchestrationTests : IDisposable
         SolutionPath = _fixture.SolutionPath,
         UseExistingCoverage = useExistingCoverage,
         CoverageCommand = coverageCommand,
-        CoveragePath = coveragePath,
+        CoveragePaths = coveragePath is null ? [] : [coveragePath],
         MetricsOutputPath = _fixture.MetricsPath,
     };
 

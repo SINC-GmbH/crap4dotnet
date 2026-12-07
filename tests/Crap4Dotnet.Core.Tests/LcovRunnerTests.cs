@@ -13,7 +13,7 @@ public class LcovRunnerTests
         {
             ProjectPaths = [projectPath],
             UseExistingCoverage = true,
-            CoveragePath = coberturaPath,
+            CoveragePaths = [coberturaPath],
             MetricsOutputPath = Path.Combine(Path.GetTempPath(), $"crap-cobertura-{Guid.NewGuid():N}.json"),
         };
 
