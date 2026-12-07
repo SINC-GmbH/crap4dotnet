@@ -8,6 +8,7 @@ public static class TestProjectDetector
     [
         "Microsoft.NET.Test.Sdk",
         "xunit",
+        "xunit.v3",
         "NUnit",
         "MSTest.TestFramework",
         "TUnit",

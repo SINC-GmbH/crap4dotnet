@@ -1,8 +1,8 @@
 name: build
 
-# Every push to main and every pull request is built, tested and checked:
-# the tool runs on its own solution (qa), Stryker.NET reports on the tests
-# (mutation).
+# Every push to main and every pull request is checked first (qa): the tool
+# runs on its own solution, then Stryker.NET runs on each source project. Build
+# and test start only when qa passes.
 # A tag like v1.3.1 also publishes the package to nuget.org.
 on:
   push:
@@ -14,8 +14,12 @@ on:
 permissions:
   contents: read
 
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
 jobs:
   build:
+    needs: qa
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -53,6 +57,7 @@ jobs:
   # the cognitive complexity limit.
   qa:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -60,12 +65,36 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: CRAP and cognitive complexity gate
+      - name: CRAP and Cognitive Complexity
         shell: bash
         run: >
           dotnet run --project src/Crap4Dotnet.Cli --configuration Release --
           --crap-threshold 5 --cognitive-threshold 7
           | tee qa-report.txt
+
+      # One run per project, so every project has its own score gate: the step
+      # fails when Stryker.NET fails or a score is below 70. All projects run
+      # before the step fails. Stryker.NET needs --threshold-low >= --break-at.
+      # A dotnet tool, not a third-party action: the repository allows only
+      # GitHub-owned actions.
+      - name: Install Stryker.NET
+        run: dotnet tool install dotnet-stryker --version 5.1.0 --tool-path "$RUNNER_TEMP/stryker"
+
+      - name: Mutation Tests
+        run: |
+          status=0
+          for project in Complexity Coverage Crap Core Cli; do
+            (
+              cd "tests/Crap4Dotnet.$project.Tests"
+              "$RUNNER_TEMP/stryker/dotnet-stryker" \
+                --test-runner mtp \
+                --project "Crap4Dotnet.$project.csproj" \
+                --break-at 70 --threshold-low 70 \
+                --reporter html --reporter cleartext \
+                --output "$GITHUB_WORKSPACE/stryker/$project"
+            ) || status=1
+          done
+          exit $status
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
@@ -76,41 +105,11 @@ jobs:
             .metrics/crap.json
           if-no-files-found: warn
 
-  # Mutation testing reports only: the job never fails the pull request. Add a
-  # threshold with --break-at once the scores are known.
-  mutation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [Complexity, Coverage, Crap, Core, Cli]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
-        with:
-          dotnet-version: 10.0.x
-
-      # A dotnet tool, not a third-party action: the repository allows only
-      # GitHub-owned actions.
-      - name: Install Stryker.NET
-        run: dotnet tool install dotnet-stryker --version 5.1.0 --tool-path "$RUNNER_TEMP/stryker"
-
-      - name: Mutation tests
-        working-directory: tests/Crap4Dotnet.${{ matrix.project }}.Tests
-        run: >
-          "$RUNNER_TEMP/stryker/dotnet-stryker"
-          --project Crap4Dotnet.${{ matrix.project }}.csproj
-          --reporter html --reporter cleartext
-          --output "$GITHUB_WORKSPACE/stryker/${{ matrix.project }}"
-
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: mutation-${{ matrix.project }}
-          path: stryker/${{ matrix.project }}
+          name: mutation
+          path: stryker
           if-no-files-found: warn
 
   publish:

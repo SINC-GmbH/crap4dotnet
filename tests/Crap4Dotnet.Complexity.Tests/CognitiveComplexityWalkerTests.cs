@@ -67,7 +67,8 @@ public class CognitiveComplexityWalkerTests
     [Fact]
     public void StartingNesting_IsAddedToEachStructuralIncrement()
     {
-        var method = CSharpSyntaxTree.ParseText("class W { void M(bool a) { if (a) { } } }").GetCompilationUnitRoot()
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var method = CSharpSyntaxTree.ParseText("class W { void M(bool a) { if (a) { } } }", cancellationToken: cancellationToken).GetCompilationUnitRoot(cancellationToken)
             .DescendantNodes().OfType<MethodDeclarationSyntax>().Single();
 
         Assert.Equal(3, CognitiveComplexityWalker.Compute(method, "M", startingNesting: 2));

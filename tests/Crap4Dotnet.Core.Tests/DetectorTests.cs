@@ -11,6 +11,7 @@ public sealed class DetectorTests : IDisposable
     [Theory]
     [InlineData("""<ItemGroup><PackageReference Include="TUnit" /></ItemGroup>""", true)]
     [InlineData("""<ItemGroup><PackageReference Include="TUnit.Core" Version="1.0.0" /></ItemGroup>""", true)]
+    [InlineData("""<ItemGroup><PackageReference Include="xunit.v3" Version="4.0.4" /></ItemGroup>""", true)]
     [InlineData("""<PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>""", true)]
     [InlineData("""<PropertyGroup><IsTestProject>false</IsTestProject></PropertyGroup>""", false)]
     [InlineData("""<ItemGroup><PackageReference Include="TUnit.Assertions" /></ItemGroup>""", false)]

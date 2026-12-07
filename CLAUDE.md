@@ -39,7 +39,7 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 - Lambda bodies count toward their enclosing member's complexity; local
   functions get their own report entry.
 - Test projects are excluded by `<PackageReference>` to a test SDK package
-  (`Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`, `MSTest.TestFramework`,
+  (`Microsoft.NET.Test.Sdk`, `xunit`, `xunit.v3`, `NUnit`, `MSTest.TestFramework`,
   `TUnit`, `TUnit.Core`, `TUnit.Engine`) or by `<IsTestProject>true` in the
   `.csproj`, not by naming convention (ADR-0011).
 - Cognitive complexity (`Cog` column) follows sonar-dotnet's S3776
