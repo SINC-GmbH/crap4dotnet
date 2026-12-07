@@ -4,11 +4,11 @@
 tools (crap4clj, crap4java, crap4go). Combines cyclomatic complexity with test
 coverage to flag methods that are both complex and under-tested.
 
-Full design record: `docs/design-decisions.md` (Q&A that produced this
-project's decisions, with the reasoning behind each). Read it before
-proposing changes to complexity counting, identity/overload handling, or
-coverage parsing — several choices are deliberate and differ from the
-"obvious" .NET-idiomatic choice. Each ADR gives the reasoning.
+Decisions are recorded as ADRs, listed in `docs/adr/README.md`. Read the
+ones that touch your area before proposing changes, in particular complexity
+counting, identity/overload handling and coverage parsing: several choices
+are deliberate and differ from the "obvious" .NET-idiomatic choice. Each ADR
+gives the reasoning.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Four modules, split into `complexity`/`coverage`/`crap`/`core`:
 
 Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 
-## Key decisions to remember (see docs/design-decisions.md for full detail)
+## Key decisions to remember (see docs/adr/README.md for the ADRs)
 
 - Identity key for report entries: `Namespace + TypeName + MethodName` —
   **no parameter-signature disambiguation**. Overloads intentionally appear
@@ -38,10 +38,9 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 - `??` (null-coalescing) does **not** count as a decision point.
 - Lambda bodies count toward their enclosing member's complexity; local
   functions get their own report entry.
-- Test projects are excluded by `<PackageReference>` to a test SDK package
-  (`Microsoft.NET.Test.Sdk`, `xunit`, `xunit.v3`, `NUnit`, `MSTest.TestFramework`,
-  `TUnit`, `TUnit.Core`, `TUnit.Engine`) or by `<IsTestProject>true` in the
-  `.csproj`, not by naming convention (ADR-0011).
+- Test projects are detected by what the project references or declares
+  (`<IsTestProject>true`), never by its name. The known test packages are in
+  `TestProjectDetector.cs` (ADR-0011).
 - Cognitive complexity (`Cog` column) follows sonar-dotnet's S3776
   implementation where it differs from the SonarSource whitepaper; the rules
   and the five known deviations are in ADR-0015. Change the ADR together
@@ -59,9 +58,10 @@ Packaged as a `dotnet tool` (`crap4dotnet`), targeting `net10.0`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
   `type(scope): description`, imperative mood. Details in `CONTRIBUTING.md`.
 - Coding rules (test first, CRAP < 5 per function) are in `CODING_GUIDELINES.md`.
-- AI-assisted contributions: see the section in `CONTRIBUTING.md`. You may
-  open pull requests and issues. Do not write comments or take part in
-  discussions: people do that.
+- Before you write a spec or an ADR, or open a pull request, read the
+  AI-assisted contributions section of `CONTRIBUTING.md`. You may open pull
+  requests and issues. Do not write comments or take part in discussions:
+  people do that.
 
 ## Commands
 

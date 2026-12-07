@@ -62,8 +62,8 @@ Options considered:
 
 - crap4dotnet has two gates that the reference tools do not have. Exit code 1
   stays "tool failed", exit code 2 stays "gate failed" (ADR-0014).
-- The CLI surface from ADR-0012 is extended. README, help text and
-  ADR-0012's option list must show both flags.
+- The CLI surface from ADR-0012 is extended. README and help text must show
+  both flags.
 - `.metrics/crap.json` becomes an input as well as an output. It is a full
   rebuild every run, and must not be filtered (`--min-crap` filters only the
   display).

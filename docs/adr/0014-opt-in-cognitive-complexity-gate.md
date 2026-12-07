@@ -62,8 +62,7 @@ crap4dotnet adds an opt-in quality gate on cognitive complexity:
   Anyone comparing it with the reference tools should know that this gate
   has no counterpart there.
 - The CLI surface from ADR-0012 is extended, not replaced, as that ADR
-  requires. README, help text and ADR-0012's option list must show the new
-  flag.
+  requires. README and help text must show the new flag.
 - `ArgumentParser` needs one flag with an optional value. All existing flags
   take a required value, so this is a new parsing case and needs its own
   tests (bare flag at end, before another option, with an integer, with a

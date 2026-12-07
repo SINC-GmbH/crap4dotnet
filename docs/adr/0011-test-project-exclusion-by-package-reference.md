@@ -7,46 +7,45 @@ Accepted
 ## Context
 
 crap4clj separates source from tests by path convention (`src` vs `spec`).
-.NET solutions don't have a single universal path convention for this —
-projects are typically separated by `.csproj` boundaries, and naming
-patterns like `*.Tests` are common but not guaranteed.
+.NET solutions have no single universal path convention for this. Projects
+are separated by `.csproj` boundaries, and a name such as `*.Tests` is
+common but not guaranteed.
+
+The report must not contain test code: the members of a test project would
+score against their own tests (ADR-0006).
 
 Options considered:
 
-- Naming convention: treat a project as a test project if its name matches
-  a pattern (e.g. ends with `.Tests`).
-- `<PackageReference>` detection: treat a project as a test project if its
-  `.csproj` references a known test SDK package (`Microsoft.NET.Test.Sdk`,
-  `xunit`, `NUnit`, `MSTest.TestFramework`).
+- Naming convention: a project is a test project when its name matches a
+  pattern, for example it ends with `.Tests`.
+- Package reference: a project is a test project when its `.csproj`
+  references a known test framework package.
+- The `IsTestProject` MSBuild property, which the SDK uses to mark test
+  projects.
 
 ## Decision
 
-Exclude a project from analysis if its `.csproj` contains a
-`<PackageReference>` to any of: `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit`,
-`MSTest.TestFramework`.
+crap4dotnet treats a project as a test project when its own `.csproj`
+references a known test framework package or sets
+`<IsTestProject>true</IsTestProject>`. It does not look at the project
+name. The known packages are listed in `TestProjectDetector.cs`; a new test
+framework adds one entry there.
+
+A helper library next to the tests (fakes, builders) is neither a test
+project by reference nor by property. It leaves the report with `--exclude`
+(ADR-0019).
 
 ## Consequences
 
-- More reliable than naming conventions — a project named `Orders.Checks`
-  or `Billing.Verification` that happens not to end in `.Tests` is still
-  correctly excluded if it references a test SDK; a project incidentally
-  named `*.Tests` that isn't actually a test project (rare, but possible)
-  isn't incorrectly excluded.
-- Consistent with how `dotnet test` itself and Coverlet already identify
-  test projects, so crap4dotnet's exclusion logic doesn't diverge from the
-  tooling it's built on top of.
-- Requires parsing `.csproj` XML for `<PackageReference Include="...">`
-  elements as part of solution project enumeration (ADR-0006), rather than
-  a simple string match on the project path.
-
-## Amendment: TUnit and `IsTestProject`
-
-TUnit test projects on Microsoft.Testing.Platform reference neither
-`Microsoft.NET.Test.Sdk` nor any of the other listed packages. The list now
-also contains `TUnit`, `TUnit.Core`, `TUnit.Engine` and `xunit.v3` (xunit v3
-projects need no `Microsoft.NET.Test.Sdk`). A project that sets
-`<IsTestProject>true</IsTestProject>` in its own `.csproj` is excluded as
-well, because that is the property the SDK itself uses to mark test
-projects. Properties set in `Directory.Build.props` are not evaluated.
-Helper libraries next to the tests (fakes, builders) are not test projects
-by either rule; leave them out with `--exclude` (ADR-0019).
+- A project named `Orders.Checks` that references a test framework is
+  excluded, and a non-test project that happens to be named `*.Tests` is
+  not.
+- Detection reads the `.csproj` XML, as the project enumeration of ADR-0006
+  already does. It needs no MSBuild evaluation and no restore.
+- A test project that uses a framework missing from the list counts as
+  source code until someone adds the framework. TUnit and xunit v3 both
+  showed this.
+- Properties that come from `Directory.Build.props` or from targets are not
+  evaluated, so `IsTestProject` set there is not seen.
+- The list of packages lives only in the code. Documents name the rule, not
+  the list.

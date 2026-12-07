@@ -76,16 +76,10 @@ Test inputs (sample source files and coverage reports) are in
 
 ## Architecture Decision Records (ADRs)
 
-Design decisions are recorded in `docs/adr/`. The full question-and-answer
-record behind them is in `docs/design-decisions.md`.
+Design decisions are recorded in `docs/adr/`. The
+[ADR index](docs/adr/README.md) lists them all.
 
-Read the ADRs that touch your area before you change it. This is most
-important for:
-
-- complexity counting (ADR-0008, ADR-0010, ADR-0015),
-- how report entries are identified and how overloads are shown (ADR-0009),
-- coverage parsing (ADR-0002),
-- test-project exclusion (ADR-0011).
+Read the ADRs that touch your area before you change it.
 
 Several decisions are deliberate and differ from the most idiomatic .NET
 choice. For example, overloads appear as separate rows with the same label
@@ -107,7 +101,8 @@ cognitive complexity walker must always match.
 
 ### ADR format
 
-Name the file `docs/adr/NNNN-short-title.md`, with the next free number.
+Name the file `docs/adr/NNNN-short-title.md`, with the next free number, and
+add its line to the [ADR index](docs/adr/README.md).
 Use these four sections:
 
 ```markdown
@@ -115,7 +110,7 @@ Use these four sections:
 
 ## Status
 
-Accepted
+Proposed
 
 ## Context
 
@@ -129,6 +124,10 @@ What was decided.
 
 What follows from the decision, good and bad.
 ```
+
+A new ADR has the status `Proposed` while its pull request is open. When
+the review accepts it, a reviewer comments on the pull request and asks you
+to change the status to `Accepted`.
 
 ## Specs and issues
 
@@ -162,8 +161,16 @@ same way.
   contribution under the [MIT license](LICENSE). Do not copy code from other
   CRAP tools such as crap4clj, crap4java or crap4go: they have no open-source
   license.
-- **Agents read `CLAUDE.md`.** It holds the project rules for AI agents. Keep
-  it in line with this file.
+- **Add your specification to the pull request.** When you plan with an
+  agent, for example with `/mattpocock-skills:to-spec`, the result (a
+  `spec.md` or `plan.md`) belongs in the pull request. Put it under
+  `.scratch/<feature-slug>/` (see [Specs and issues](#specs-and-issues)).
+- **Add ADRs, with the status `Proposed`.** An ADR in your pull request is
+  welcome. If the review accepts it, probably after a discussion in the
+  comments, a reviewer asks you to change its status to `Accepted` (see
+  [ADR format](#adr-format)).
+- **Agents read `CLAUDE.md`.** It points to this section and does not repeat
+  it.
 
 ## Code of conduct
 

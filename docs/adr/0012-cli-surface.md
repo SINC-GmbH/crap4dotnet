@@ -8,53 +8,41 @@ Accepted
 
 crap4clj's CLI (`cli.cljc`) supports `-h/--help`, `-s/--source-root`
 (repeatable), `--lcov`, `--use-existing-coverage`, `--coverage-command`, and
-positional module-name-fragment filters. crap4dotnet needs an equivalent
-surface adapted to solution/project-based analysis (ADR-0006) rather than
-source-root-based analysis, plus the Cobertura/LCOV duality from ADR-0002.
+positional module-name fragment filters. crap4dotnet needs an equivalent
+surface adapted to solution and project based analysis (ADR-0006) instead of
+source roots, plus the Cobertura and LCOV formats of ADR-0002.
+
+People who know crap4clj should find the same options here, and the surface
+will grow as the tool gets new features.
 
 ## Decision
 
-```
-crap4dotnet [module-filter ...]
+crap4dotnet takes its option names and their meaning from crap4clj. Where the
+meaning is the same, the name stays.
 
-  -h, --help
-  -p, --project <path>          Path to a .csproj. May be repeated.
-  -s, --solution <path>         Path to a .sln or .slnx. Default: discover one in cwd.
-      --use-existing-coverage   Skip running `dotnet test`; use existing coverage file.
-      --coverage-path <path>    Cobertura XML (or --lcov) to read. Default: all **/TestResults/**/coverage.cobertura.xml, merged.
-      --lcov <path>             Read LCOV instead of Cobertura.
-      --coverage-command <cmd>  Custom command to run instead of `dotnet test --collect:"XPlat Code Coverage"`.
-      --cognitive-threshold [n] Fail (exit 2) if any member's cognitive complexity exceeds n. Default n: 15.
-      --crap-threshold [n]      Fail (exit 2) if any member's CRAP score exceeds n. Default n: 30.
-      --baseline <path>         With --crap-threshold: fail only on members that are new or worse than in <path>.
-      --output <path>           Write the report to <path>. Default: .metrics/crap.json.
-      --min-crap <n>            Hide entries with a CRAP score below n in the table only (report file and gates see all entries).
+`--source-root` becomes `--project` and `--solution`, because the analysis
+works on projects. Both combine with the positional module filters, which
+narrow the scope (ADR-0006).
 
-module-filter   optional project/namespace-name fragment(s) to restrict analysis
-```
+Coverage comes from an existing report (`--use-existing-coverage`,
+`--coverage-path`, `--lcov`) or from a command that the tool runs
+(`--coverage-command`, ADR-0005).
+
+Later decisions extend this surface and do not replace it. An option that
+crap4clj does not have is an intended departure, and its own ADR records
+why.
+
+`crap4dotnet --help` is the authoritative list of options and defaults. No
+ADR repeats it.
 
 ## Consequences
 
-- Directly traceable to crap4clj's own option set, easing understanding for
-  anyone familiar with the reference tool: `--source-root` → `--project`/
-  `--solution`, `--lcov`/`--use-existing-coverage`/`--coverage-command`
-  carried over unchanged in spirit.
-- `--project` and `--solution` both exist and can coexist with positional
-  module filters, per the decision in ADR-0006 to support solution-wide
-  analysis with optional narrowing.
-- Any new coverage format or analysis-scope option added later should extend
-  this surface rather than replace it, to preserve the crap4clj-compatible
-  mental model.
-- `--cognitive-threshold` was added later by ADR-0014. It has no counterpart
-  in crap4clj; it is an intended departure (an opt-in quality gate).
-- `--crap-threshold` and `--baseline` were added later by ADR-0016, and
-  `--output` and `--min-crap` with them. None has a counterpart in crap4clj.
-- `--solution` accepts the XML solution format `.slnx` as well (ADR-0006).
-- The default command that `--coverage-command` replaces is described in ADR-0005; the help output is the current text.
-- `--coverage-path` may be repeated and accepts a directory, which is
-  searched for `*.cobertura.xml`. All reports found are merged.
-- `--exclude <glob>` (repeatable) was added by ADR-0019.
-
-## Amendment: `--coverage-settings`
-
-`--coverage-settings <path>` was added by ADR-0020.
+- Users of crap4clj can carry their knowledge over, and the options of both
+  tools can be compared.
+- crap4dotnet is not a drop-in replacement. Options without a crap4clj
+  counterpart, such as the gates, are departures.
+- There are three ways to narrow the scope: `--solution`, `--project` and
+  module filters. They can be combined, which makes the combination rules
+  part of the surface.
+- Adding an option changes the help text and the README, not this ADR. The
+  ADR that adds the option records the reason.
