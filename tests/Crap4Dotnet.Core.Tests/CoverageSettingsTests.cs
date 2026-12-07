@@ -12,15 +12,15 @@ public sealed class CoverageSettingsTests : IDisposable
         return CoverageSettings.Load(_path);
     }
 
-    private const string OrbitSettings = """
+    private const string AppSettings = """
         <?xml version="1.0" encoding="utf-8"?>
         <Configuration>
           <CodeCoverage>
             <ModulePaths>
-              <Include><ModulePath>.*[\\/]Orbit\.[^\\/]*\.dll$</ModulePath></Include>
+              <Include><ModulePath>.*[\\/]MyApp\.[^\\/]*\.dll$</ModulePath></Include>
               <Exclude>
-                <ModulePath>.*[\\/]Orbit\.[^\\/]*Tests\.dll$</ModulePath>
-                <ModulePath>.*[\\/]Orbit\.AppHost\.dll$</ModulePath>
+                <ModulePath>.*[\\/]MyApp\.[^\\/]*Tests\.dll$</ModulePath>
+                <ModulePath>.*[\\/]MyApp\.Host\.dll$</ModulePath>
               </Exclude>
             </ModulePaths>
             <Sources><Exclude><Source>.*[\\/]Migrations[\\/].*</Source></Exclude></Sources>
@@ -29,14 +29,14 @@ public sealed class CoverageSettingsTests : IDisposable
         """;
 
     [Theory]
-    [InlineData(@"D:\repo\artifacts\bin\Orbit.Api\debug\Orbit.Api.dll", true)]
-    [InlineData(@"D:\repo\artifacts\bin\Orbit.AppHost\debug\Orbit.AppHost.dll", false)]
-    [InlineData(@"D:\repo\artifacts\bin\Orbit.Api.Tests\debug\Orbit.Api.Tests.dll", false)]
+    [InlineData(@"D:\repo\artifacts\bin\MyApp.Api\debug\MyApp.Api.dll", true)]
+    [InlineData(@"D:\repo\artifacts\bin\MyApp.Host\debug\MyApp.Host.dll", false)]
+    [InlineData(@"D:\repo\artifacts\bin\MyApp.Api.Tests\debug\MyApp.Api.Tests.dll", false)]
     [InlineData(@"D:\repo\src\Other\bin\Other.dll", false)]
-    [InlineData("/repo/artifacts/bin/orbit.domain/debug/ORBIT.DOMAIN.DLL", true)]
+    [InlineData("/repo/artifacts/bin/myapp.domain/debug/MYAPP.DOMAIN.DLL", true)]
     public void ModulePaths_IncludeThenExclude_IgnoringCase(string modulePath, bool expected)
     {
-        Assert.Equal(expected, Load(OrbitSettings).IncludesModule(modulePath));
+        Assert.Equal(expected, Load(AppSettings).IncludesModule(modulePath));
     }
 
     [Fact]

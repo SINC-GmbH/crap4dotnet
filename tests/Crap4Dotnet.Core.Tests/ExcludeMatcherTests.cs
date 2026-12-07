@@ -3,10 +3,10 @@ namespace Crap4Dotnet.Core.Tests;
 public class ExcludeMatcherTests
 {
     [Theory]
-    [InlineData("**/Migrations/**", "src/Orbit.Infrastructure/Persistence/Migrations/20261023_Init.cs", true)]
+    [InlineData("**/Migrations/**", "src/MyApp.Infrastructure/Persistence/Migrations/20261023_Init.cs", true)]
     [InlineData("**/Migrations/**", "Migrations/Init.cs", true)]
     [InlineData("**/Migrations/**", "src/MigrationsHelper.cs", false)]
-    [InlineData("tests/**", "tests/Orbit.Testing/Orbit.Testing.csproj", true)]
+    [InlineData("tests/**", "tests/MyApp.Testing/MyApp.Testing.csproj", true)]
     [InlineData("tests/**", "src/tests.cs", false)]
     [InlineData("src/*.cs", "src/Widget.cs", true)]
     [InlineData("src/*.cs", "src/Sub/Widget.cs", false)]
