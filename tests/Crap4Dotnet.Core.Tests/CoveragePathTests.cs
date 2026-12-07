@@ -53,4 +53,28 @@ public sealed class CoveragePathTests : IDisposable
         Assert.Equal(1, exitCode);
         Assert.Contains("no *.cobertura.xml found in", stderr);
     }
+
+    [Fact]
+    public void EveryMissingPath_IsReported()
+    {
+        var first = Path.Combine(_directory, "first.xml");
+        var second = Path.Combine(_directory, "second.xml");
+
+        var (exitCode, _, stderr) = Run(first, second);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains($"coverage path not found: {first}", stderr);
+        Assert.Contains($"coverage path not found: {second}", stderr);
+    }
+
+    [Fact]
+    public void DirectoryWithoutReports_FailsAlongsideValidReport()
+    {
+        var empty = Directory.CreateDirectory(Path.Combine(_directory, "empty")).FullName;
+
+        var (exitCode, _, stderr) = Run(RepoPaths.Resolve("tests/fixtures/FixtureSolution/coverage.cobertura.xml"), empty);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains($"no *.cobertura.xml found in {empty}", stderr);
+    }
 }
