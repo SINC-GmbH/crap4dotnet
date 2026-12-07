@@ -23,3 +23,4 @@ Read the relevant ADR before changing any of this behavior.
 - [ADR-0017](adr/0017-package-id-sinc-crap4dotnet.md) — NuGet package ID `SINC.Crap4Dotnet` (superseded by ADR-0018)
 - [ADR-0018](adr/0018-package-id-sincgmbh-crap4dotnet.md) — NuGet package ID `SincGmbH.Crap4Dotnet`
 - [ADR-0019](adr/0019-generated-code-and-excludes.md) — Skip generated code; exclude globs on the CLI and in `.crap4dotnet.json`
+- [ADR-0020](adr/0020-coverage-settings-filter-the-report.md) — With a coverage settings file, the coverage report decides what is left out

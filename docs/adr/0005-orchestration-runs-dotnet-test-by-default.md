@@ -80,3 +80,9 @@ The copy is byte for byte, without decoding. The child's encoding is not
 known (on Windows `cmd.exe` and the tools it starts often use the console
 code page), so decoding and re-encoding could break non-ASCII characters.
 Copying lines would also turn each `\r` of a progress bar into a line break.
+
+## Amendment: coverage settings files
+
+With `--coverage-settings` (ADR-0020), the Microsoft.Testing.Platform run
+gets `--coverage-settings <path>`. The VSTest command and a custom
+`--coverage-command` stay unchanged.

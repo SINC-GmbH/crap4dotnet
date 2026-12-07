@@ -54,3 +54,7 @@ module-filter   optional project/namespace-name fragment(s) to restrict analysis
 - `--coverage-path` may be repeated and accepts a directory, which is
   searched for `*.cobertura.xml`. All reports found are merged.
 - `--exclude <glob>` (repeatable) was added by ADR-0019.
+
+## Amendment: `--coverage-settings`
+
+`--coverage-settings <path>` was added by ADR-0020.

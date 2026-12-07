@@ -17,6 +17,9 @@ public sealed class RunOptions
 
     public string? CoverageCommand { get; init; }
 
+    /// <summary>Microsoft.CodeCoverage settings file (ADR-0020).</summary>
+    public string? CoverageSettingsPath { get; init; }
+
     // Null turns the cognitive complexity gate off (ADR-0014).
     public int? CognitiveThreshold { get; init; }
 

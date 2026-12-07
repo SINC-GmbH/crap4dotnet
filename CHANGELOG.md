@@ -33,6 +33,9 @@ project uses [Semantic Versioning](https://semver.org/).
 - `--exclude <glob>` (repeatable) and an optional `.crap4dotnet.json` with
   `{ "exclude": [...] }` in the solution folder leave out projects and source
   files by path (ADR-0019).
+- `--coverage-settings <path>` passes a Microsoft.CodeCoverage settings file
+  to the Microsoft.Testing.Platform run. Code the file excludes is left out
+  of the report instead of shown as N/A (ADR-0020).
 
 ### Changed
 
