@@ -75,3 +75,8 @@ follows the POSIX convention that stdout carries a program's result and
 stderr its diagnostics; `crap4dotnet > report.txt` captures only the table.
 Because the child's stdout is a pipe, test runners that detect a terminal
 print plain output without colors or live progress.
+
+The copy is byte for byte, without decoding. The child's encoding is not
+known (on Windows `cmd.exe` and the tools it starts often use the console
+code page), so decoding and re-encoding could break non-ASCII characters.
+Copying lines would also turn each `\r` of a progress bar into a line break.
