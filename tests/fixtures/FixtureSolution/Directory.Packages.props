@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- The fixture is a standalone sample: its projects keep their own versions. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+</Project>
